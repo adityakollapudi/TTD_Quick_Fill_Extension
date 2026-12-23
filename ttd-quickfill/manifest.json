@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TTD QuickFill",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Smart TTD Darshan Booking Assistant",
   "permissions": [
     "storage"
@@ -21,5 +21,26 @@
       "48": "assets/icons/icon48.png",
       "128": "assets/icons/icon128.png"
     }
-  }
+  },
+  "host_permissions": [
+    "https://ttdevasthanams.ap.gov.in/*"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://ttdevasthanams.ap.gov.in/*"
+      ],
+      "js": [
+        "scripts/pageRecognizer.js",
+        "scripts/fieldMapper.js",
+        "scripts/passengerRowDetector.js",
+        "scripts/formDetector.js",
+        "scripts/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }

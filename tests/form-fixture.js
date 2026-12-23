@@ -1,0 +1,51 @@
+(async()=>{
+  const f=globalThis.TTDRecognition;
+  const url='https://ttdevasthanams.ap.gov.in/apd/slot-booking';
+  const form=document.querySelector('#form'),results=document.querySelector('#results');
+  const checks=[];
+  function check(test,label){checks.push((test?'PASS ':'FAIL ')+label);results.textContent=checks.join('\n');}
+  const scan=()=>f.detect(document,url);
+  check(scan().status==='waiting','waiting for details');
+  form.innerHTML='<section><h2>Seva Details</h2><label>Number of Tickets<input type="number"></label></section>'+
+    '<section><h2>General Details</h2><label>Mobile Number<input required></label><label>Email Address<input type="email"></label>'+
+    '<label>Country<select><option>India</option></select></label><label>State<input></label>'+
+    '<label>City<input></label><label>Pincode<input></label><label>OTP<input name="otp"></label></section>'+
+    '<section><h2>Pilgrim Details</h2><table><thead><tr><th>Name</th><th>Age</th><th>Gender</th><th>Photo ID Proof</th><th>Photo ID Number</th></tr></thead><tbody></tbody></table></section>';
+  const body=form.querySelector('tbody');
+  const newRow=()=>{const row=body.insertRow();row.innerHTML='<td><input></td><td><input type="number"></td><td><select><option>Other</option></select></td><td><select><option>Passport</option></select></td><td><input></td>';return row;};
+  // Exercise the real content observer with a synthetic Chrome runtime and a local URL override.
+  let changes=0,listener;
+  const actual=f.detect;
+  f.detect=(root)=>actual(root,url);
+  window.chrome??={};
+  window.chrome.runtime={id:'test-extension',sendMessage:async()=>{changes++;},
+    onMessage:{addListener:fn=>listener=fn,removeListener:()=>listener=null}};
+  const script=document.createElement('script');script.src='../ttd-quickfill/scripts/content.js';
+  await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script)});
+  const initial=changes;
+  newRow();
+  await new Promise(r=>setTimeout(r,350));
+  let report=scan();
+  check(changes>initial,'mutation observer reports added row');
+  check(report.status==='form'&&report.general.filter(x=>x.confidence).length===6,'six general fields, OTP excluded');
+  check(report.selectionSection&&report.selection[0]?.property==='ticketCount','seva section detected without edits');
+  check(report.rows.length===1&&report.rows[0].every(x=>x.confidence),'one complete table row');
+  check(report.rows[0][2].type==='select','dropdown recognized');
+  newRow();
+  await new Promise(r=>setTimeout(r,350));
+  check(scan().rows.length===2,'second row dynamically recognized');
+  const input=body.rows[0].cells[4].firstElementChild;
+  input.value='SYNTHETIC_SECRET';
+  listener({type:'ttd:scan'},{id:'test-extension'},r=>{check(!JSON.stringify(r).includes(input.value),'no control values in report');});
+  input.disabled=true;
+  check(scan().rows[0][4].available===false,'disabled control reported');
+  form.querySelector('section:nth-child(2)').insertAdjacentHTML('beforeend','<label>City<input></label>');
+  check(scan().general.find(x=>x.property==='city').confidence===0,'ambiguous duplicate unresolved');
+  document.querySelector('h1').textContent='Booking history';
+  check(scan().status==='unsupported','unsupported heading ignored');
+  form.replaceChildren();
+  document.querySelector('h1').textContent='Angapradakshinam';
+  check(scan().status==='waiting','removed form resets detection');
+  document.title=checks.some(x=>x.startsWith('FAIL'))?'FAIL - TTD fixture':'PASS - TTD fixture';
+})().catch(error=>{document.querySelector('#results').textContent+='\nFAIL '+error.message;document.title='FAIL - TTD fixture';});
+

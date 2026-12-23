@@ -32,3 +32,22 @@ Phase 1 does not implement passenger storage, TTD integration, autofill, or dest
 - Manually verified the installed Chrome extension page using synthetic data. Checked empty state, required-field errors, adding, masked ID, reload persistence, age edit, confirmed deletion, general details save with blank Gothram, reloading, clear confirmation, and removal. No test records remain.
 - Pending verification includes a full Chrome restart, popup close/reopen with saved records, narrow layout and console review for Phase 2. Headless startup was previously blocked. Do not restart a shared browser with active work for testing.
 - To repeat, load the unpacked folder per README. Add a synthetic passport profile and general details, reopen the toolbar popup and restart a dedicated test browser. Check both records in a second category. Edit, cancel a deletion, then confirm it. Verify contact details remain. Clear only a dedicated test profile. Inspect the popup console and check normal and larger text layouts.
+
+## Phase 3 - 23 December 2026
+
+| Check | Result |
+|---|---|
+| MV3 v1.1.0 and exact HTTPS host scope | Passed automated checks and Chrome extension reload |
+| Existing Phase 2 regression tests and JS syntax | Passed |
+| Domain spoofing, category ambiguity, confidence, ordered row pairing and count mismatch | Passed Node recognition suite |
+| Chrome local synthetic form fixture | All 12 assertions passed: waiting, delayed row mutation, general fields and OTP exclusion, selection metadata, table mapping, dropdown, added row, no field values in message, disabled control, duplicate ambiguity, unsupported heading, removed form |
+| Official TTD homepage active-tab status | Passed in Chrome popup; no recognized category, zero detected fields |
+| Non-TTD site status | Passed in Chrome popup; no website inspection |
+| Live Angapradakshinam slot stage | Read-only inspection in Brave: official route and heading present, details form absent |
+| Actual live passenger/general/seva details forms | Pending: no available slot/details form; mapping remains provisional |
+| Real forms for other categories and cross-browser tests | Pending |
+| QuickFill or booking submission | Intentionally absent; no site fields were filled or booking controls activated |
+
+Repeat the fixture by opening tests/form-fixture.html in desktop Chrome. It uses synthetic DOM and a mock Runtime Messaging layer to exercise the actual content observer; it does not simulate production authentication or prove compatibility with live website markup. Run node tests/recognition.mjs for pure recognition and pairing checks. Reload the installed extension and the official tab. Open the toolbar popup on the official portal and an unrelated site, and compare status. When a real booking-details stage is legitimately available, inspect the recognized fields against the actual labels without entering or submitting any personal details.
+
+The full live form verification criterion is not yet met. No Phase 4 functionality was implemented.

@@ -71,3 +71,5 @@ dialog small:empty,dialog [role=alert]:empty{display:none}
 .controls .primary{padding:9px 20px}
 #reveal{color:var(--primary);justify-self:start}
 #status{pointer-events:none}
+
+.integration dl{margin:8px 0}.integration details{padding:8px 0}.map-fields{list-style:none;margin:0;padding:0}.map-fields li{border-top:1px solid #eee;padding:5px 0;display:grid;gap:2px}.map-fields small{color:var(--muted)}

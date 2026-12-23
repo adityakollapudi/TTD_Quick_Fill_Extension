@@ -1,3 +1,18 @@
+import {integrationStatus} from '../components/integrationStatus.js';
+let report,scanSequence=0;
+async function refreshIntegration(){
+  const seq=++scanSequence;
+  try {const next=await chrome.runtime.sendMessage({type:'ttd:status'});if(seq===scanSequence)report=next;}
+  catch {if(seq===scanSequence)report={status:'unavailable'};}
+  if(seq===scanSequence)renderIntegration();
+}
+function renderIntegration(){
+  const target=document.querySelector('#integration-panel');
+  if(target)target.innerHTML=integrationStatus(report,booking);
+}
+chrome.runtime.onMessage.addListener((message,sender)=>{
+  if(message?.type==='ttd:changed'&&sender.id===chrome.runtime.id&&sender.tab)refreshIntegration();
+});
 import {openEditor} from '../components/editor.js';
 import {getAllBookingData} from '../storage/storage.js';
 let booking;
@@ -14,6 +29,7 @@ function render() {
   document.querySelector('#navigation').innerHTML=navigation(active);
   document.documentElement.classList.toggle('large',state.largerText);
   view.innerHTML=active==='settings'?settings(state):dashboard(active,booking);
+  if(active!=='settings'){view.insertAdjacentHTML('afterbegin','<div id="integration-panel"></div>');renderIntegration();}
 }
 async function update(next) {
   busy=true;
@@ -33,6 +49,7 @@ document.addEventListener('click',async event=>{
     else if(!await update({...state,category:route})) {active=old; render();}
     window.scrollTo(0,0);
   } else if(action==='language') {active='settings'; render(); notify('English is the only language currently.');}
+  else if(action==='scan') refreshIntegration();
   else if(action==='quickfill') futureFeature('QuickFill',4);
   else if (['add','edit','delete','general','clear'].includes(action)) {
     const id = button.closest('[data-id]')?.dataset.id;
@@ -61,3 +78,4 @@ async function load() {
   }
 }
 await load();
+await refreshIntegration();

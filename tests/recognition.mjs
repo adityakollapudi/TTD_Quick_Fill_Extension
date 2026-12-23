@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import '../ttd-quickfill/scripts/pageRecognizer.js';
+import '../ttd-quickfill/scripts/fieldMapper.js';
+import {validateMapping} from '../ttd-quickfill/scripts/mappingValidator.js';
+const f=globalThis.TTDRecognition;
+const real='https://ttdevasthanams.ap.gov.in/apd/slot-booking?flow=apd';
+assert.equal(f.recognize(real,['Angapradakshinam']).verifiedRoute,true);
+assert.equal(f.recognize(real,['No booking']).category,null);
+assert.equal(f.recognize('https://ttdevasthanams.ap.gov.in.evil.example',['Angapradakshinam']).website,false);
+assert.equal(f.recognize(real,['Srivani','Group Seva']).category,null);
+assert.equal(f.recognize(real,['Srivani']).verifiedRoute,false);
+assert.equal(f.match([['Photo ID Number',100]],f.pilgrim).property,'idProofNumber');
+assert.equal(f.match([['Age',65]],f.pilgrim),null);
+assert.equal(f.match([['Age',100],['Gender',85]],f.pilgrim),null);
+const row=Object.keys(f.pilgrim).map(property=>({property,confidence:100,available:true}));
+const general=Object.keys(f.general).filter(k=>k!=='gothram').map(property=>({property,confidence:100,available:true}));
+const match={status:'form',general,rows:[row,row]};
+assert.equal(validateMapping(match,{pilgrims:[{},{}]}).complete,true);
+assert.equal(validateMapping(match,{pilgrims:[{}]}).order[0].savedIndex,null);
+assert.equal(validateMapping(match,{pilgrims:[]}).mismatch,true);
+assert.equal(validateMapping({...match,rows:[row.slice(1)]},{pilgrims:[{}]}).order[0].savedIndex,null);
+assert.equal(validateMapping({...match,rows:[row.slice(1)]},{pilgrims:[{}]}).complete,false);
+assert.equal(validateMapping({...match,general:general.slice(1)},{pilgrims:[{},{}]}).complete,false);
+console.log('PASS: recognized route, domain boundary, ambiguity, confidence thresholds, ordered rows and count mismatch');
+
