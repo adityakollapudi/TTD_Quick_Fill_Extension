@@ -1,22 +1,40 @@
-(() => {
-  const f=globalThis.TTDRecognition;
+(()=>{
+  const f=globalThis.TTDRecognition,m=globalThis.TTDMessages;
   let timer,signature,active=false;
   const scan=()=>f.detect(document,location.href);
-  const publish=()=>{
+  const options={subtree:true,childList:true,characterData:true,attributes:true,
+    attributeFilter:['hidden','aria-hidden','aria-disabled','aria-required','aria-label','aria-labelledby','required','role','name','id','type','disabled','readonly','class','style']};
+  function scope(){
+    observer.disconnect();
+    if(!active)return;
+    const general=f.section(document,['general details']),pilgrim=f.section(document,['pilgrim details','passenger details']);
+    const sections=[general,pilgrim,f.section(document,['seva details'])].filter(Boolean);
+    const main=document.querySelector('main,[role="main"]')||document.body;
+    // Discovery watches child changes only until sections exist. Once recognized,
+    // expensive attribute/text monitoring is limited to sections, headings and their ancestry.
+    if(!sections.length){if(main)observer.observe(main,{subtree:true,childList:true,characterData:true});return;}
+    for(const section of sections)observer.observe(section,options);
+    const ancestors=new Set();
+    for(const section of sections)for(let p=section.parentElement;p;p=p.parentElement)ancestors.add(p);
+    for(const p of ancestors)if(!sections.includes(p))observer.observe(p,{childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden']});
+    if((!general||!pilgrim)&&main&&!sections.includes(main))observer.observe(main,{subtree:true,childList:true,characterData:true});
+    for(const h of document.querySelectorAll('h1,h2,h3,[role="heading"]'))if(!sections.some(s=>s.contains(h)))observer.observe(h,{childList:true,characterData:true,subtree:true});
+  }
+  function publish(){
+    if(!active)return;
     const next=scan(),key=JSON.stringify(next);
+    scope();
     if(key!==signature){signature=key;chrome.runtime.sendMessage({type:'ttd:changed'}).catch(()=>{});}
-  };
-  const schedule=()=>{if(active&&!timer)timer=setTimeout(()=>{timer=null;publish();},180);};
-  const observer=new MutationObserver(records=>{
-    if(records.some(r=>r.type==='attributes'||r.type==='characterData'||r.addedNodes.length||r.removedNodes.length)) schedule();
-  });
+  }
+  const schedule=()=>{if(active&&!timer)timer=setTimeout(()=>{timer=null;publish();},250);};
+  const observer=new MutationObserver(schedule);
   const respond=(message,sender,sendResponse)=>{
-    if(sender.id===chrome.runtime.id&&message?.type==='ttd:scan')sendResponse(scan());
+    if(active&&m.request(message,'ttd:scan')&&m.worker(sender,chrome.runtime.id,chrome.runtime.getURL(''))){
+      sendResponse(scan());
+    }
   };
   function start(){
-    if(active)return;active=true;
-    observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,
-      attributeFilter:['hidden','aria-hidden','aria-disabled','aria-required','aria-label','aria-labelledby','role','name','id','type','disabled','readonly','class','style']});
+    if(active)return;active=true;signature=undefined;
     chrome.runtime.onMessage.addListener(respond);
     window.addEventListener('popstate',schedule);window.addEventListener('hashchange',schedule);
     publish();
@@ -28,4 +46,3 @@
   }
   window.addEventListener('pagehide',stop);window.addEventListener('pageshow',start);start();
 })();
-

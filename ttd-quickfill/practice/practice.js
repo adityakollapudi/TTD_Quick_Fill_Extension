@@ -21,7 +21,7 @@ const adapter={scan(){
   const g=f.section(mock,['general details']), p=f.section(mock,['pilgrim details']);
   return {scope:'practice',verified:!!g&&!!p,structure:'fixture-v1',general:g?f.mapControls(g,f.general,()=>null,true):[],rows:f.rows(p,true)};
 }};
-let reveal=false;
+let reveal=false,copyPending=false;
 const text=(id,value)=>$(id).textContent=value;
 function render(w){
   text('readiness',w.state.replaceAll('_',' ')+' | '+sample.pilgrims.length+' synthetic profiles / '+$('rowCount').value+' rows');
@@ -40,7 +40,7 @@ function render(w){
     const status=document.createElement('p');status.textContent='Status: '+field.status;box.append(title,value,status);$('current').append(box);
   }
   for(const id of ['copy','reveal','focus','check','prev','next','skip'])$(id).disabled=!field||!canWork;
-  $('copy').disabled=!field||!canWork||field.expected==null;
+  $('copy').disabled=copyPending||!field||!canWork||field.expected==null;
   $('focus').disabled=!field?.element||!canWork;
   $('reveal').disabled=!field||!canWork||!sensitive(field.property);
   text('reveal',reveal?'Hide value':'Show value');
@@ -63,13 +63,23 @@ function reset(){reveal=false;workflow.booking=structuredClone(sample);if($('mis
 reset();
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{reveal=false;workflow.start(b.dataset.mode);});
 $('copy').onclick=async()=>{
-  const field=workflow.current;if(!field||!workflow.guard())return;
+  const field=workflow.current;if(copyPending||!field||!workflow.guard())return;
+  const generation=workflow.generation;copyPending=true;
+  $('copy').disabled=true;
   const copied=await copyValue(field.expected);
-  if(workflow.current!==field)return;
+  copyPending=false;
+  if(workflow.current!==field||workflow.generation!==generation){render(workflow);return;}
   workflow.message=copied?'Copied. Paste it manually into the highlighted field.':'Clipboard denied. Show the expected value and copy it manually.';
   if(!copied)reveal=true;render(workflow);if(copied)field.element?.focus();
 };
 $('focus').onclick=()=>{if(workflow.guard())workflow.current?.element?.focus();};
+$('clearClipboard').onclick=async()=>{
+  if(copyPending||!confirm('Replace your current clipboard with empty text?'))return;
+  copyPending=true;
+  const ok=await copyValue('');
+  copyPending=false;
+  text('message',ok?'Clipboard cleared.':'Clipboard clear was denied. Clear it manually.');
+};
 $('reveal').onclick=()=>{reveal=!reveal;render(workflow);};
 $('check').onclick=()=>{reveal=false;workflow.check();};
 $('prev').onclick=()=>{reveal=false;workflow.select(workflow.index-1);};
@@ -91,10 +101,8 @@ mock.addEventListener('input',event=>{
   if(!['RUNNING_QUICKPASTE','RUNNING_TYPEASSIST'].includes(workflow.state))return;
   if(workflow.current?.element===event.target){
     reveal=false;workflow.check();
-  }
+  }else if(workflow.recheck())render(workflow);
 });
 mock.addEventListener('paste',event=>{if($('noPaste').checked&&event.target===workflow.current?.element){event.preventDefault();text('message','Practice field rejects paste. Type the value manually.');}});
-window.addEventListener('pagehide',()=>workflow.cancel());
-
-
-
+document.addEventListener('visibilitychange',()=>{if(document.hidden){reveal=false;if(workflow.state.startsWith('RUNNING'))workflow.pause();else render(workflow);}});
+window.addEventListener('pagehide',()=>{reveal=false;workflow.cancel();});

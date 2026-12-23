@@ -31,9 +31,9 @@ export class Workflow {
     this.state='IDLE';this.fields=[];this.index=0;this.mode=null;this.generation=0;this.message='';
   }
   reset(){
-    this.generation++;this.fields=[];this.index=0;this.state='IDLE';this.mode=null;this.message='';
+    this.generation++;this.fields=[];this.snapshot=null;this.index=0;this.state='IDLE';this.mode=null;this.message='';
     try{this.snapshot=this.adapter.scan();this.fields=buildPlan(this.snapshot,this.booking);this.state='READY';}
-    catch(error){this.state='FAILED';this.message=error.message;}
+    catch(error){this.state='FAILED';this.message=error.message;this.snapshot=null;}
     this.emit();
   }
   emit(){this.onChange(this);}
@@ -50,7 +50,7 @@ export class Workflow {
   }
   guard(){
     if(this.valid())return true;
-    this.generation++;this.state='FAILED';this.message='Form structure changed. Restart and review the mapping.';this.fields=[];this.emit();return false;
+    this.generation++;this.state='FAILED';this.message='Form structure changed. Restart and review the mapping.';this.fields=[];this.snapshot=null;this.mode=null;this.emit();return false;
   }
   get current(){return this.fields[this.index];}
   get counts(){
@@ -68,7 +68,9 @@ export class Workflow {
   }
   select(index){if(!this.guard())return;this.index=Math.max(0,Math.min(this.fields.length-1,index));this.emit();}
   advance(){
-    const index=this.fields.findIndex((f,i)=>i>this.index&&!terminal.has(f.status)&&f.status!=='completed');
+    const pending=f=>!terminal.has(f.status)&&f.status!=='completed';
+    let index=this.fields.findIndex((f,i)=>i>this.index&&pending(f));
+    if(index<0)index=this.fields.findIndex((f,i)=>i<this.index&&pending(f));
     if(index>=0)this.index=index;
   }
   async start(mode){
@@ -85,8 +87,9 @@ export class Workflow {
       if(!active()||!this.guard())return;
       if(f.status!=='pending')continue;
       this.index=this.fields.indexOf(f);
-      f.status=await populate(f,()=>active()&&this.valid());
+      const result=await populate(f,()=>active()&&this.valid());
       if(!active()||!this.guard())return;
+      f.status=result;
       this.emit();
     }
     if(!this.recheck())return;
@@ -102,9 +105,6 @@ export class Workflow {
     this.emit();
   }
   skip(){if(!this.current||!this.guard())return;if(this.current.status!=='completed')this.current.status='skipped';this.advance();this.emit();}
-  pause(){this.generation++;this.state='PAUSED';this.emit();}
-  cancel(){this.generation++;this.state='CANCELLED';this.fields=[];this.snapshot=null;this.message='Cancelled. Existing form values were not changed.';this.emit();}
+  pause(){if(!this.state.startsWith('RUNNING'))return;this.generation++;this.state='PAUSED';this.emit();}
+  cancel(){this.generation++;this.state='CANCELLED';this.fields=[];this.snapshot=null;this.mode=null;this.index=0;this.message='Cancelled. Existing form values were not changed.';this.emit();}
 }
-
-
-

@@ -1,4 +1,4 @@
-# TTD QuickFill - Phase 4 preview (v1.2.0)
+# TTD QuickFill - Phase 6 (v1.4.1 preview; live assistance gated)
 
 An independent Chrome extension for preparing TTD darshan and seva booking information, with read-only recognition of official booking pages. This release does not fill fields, choose tickets or submit bookings. The live passenger form is not yet verified.
 
@@ -37,7 +37,7 @@ All four categories share one ordered list, maximum six. Choose Add Pilgrim, ent
 
 Only saved changes persist. chrome.storage.local holds full identity numbers without encryption; masking is for display only. Use synthetic data for testing. No extension backend. QuickFill, Quick Paste and Type Assist are available in the synthetic practice workspace only. Local data is restricted to trusted extension contexts via Chrome storage access level.
 
-scripts/validation.js defines format checks and document choices. Ages 1-120 and alphanumeric passports of 4-20 characters are application assumptions. Aadhaar validation checks format only. Outside India, generic international phone and postal checks apply. No official acceptance or ID authenticity is verified. storage/storage.js uses stable UUIDs and Web Locks to serialize writes. Reopen other already-open views to see saved changes. Concurrent edits to the same record use last saved values.
+scripts/validation.js defines format checks and document choices. Ages 1-120 and alphanumeric passports of 4-20 characters are application assumptions. Aadhaar validation checks format only. Outside India, generic international phone and postal checks apply. No official acceptance or ID authenticity is verified. storage/storage.js uses stable UUIDs and Web Locks to serialize writes. Reopen other already-open views to see saved changes. The editor checks for stale same-record updates and general-details conflicts.
 
 ## Phase 3 website integration
 Open the official HTTPS portal and the extension popup. The integration panel reports the active tab, recognized category, available General Details and Pilgrim Details metadata, selection controls, candidate row mappings, confidence, and missing fields. Refresh manually or let the content-script observer report structural changes. The popup's saved count is compared with the detected row count; rows are paired in order only when counts match and each row's five required fields are recognized and available. This does not authorize writing to the form.
@@ -50,8 +50,8 @@ Angapradakshinam slot booking at /apd/slot-booking was observed on the real port
 ## Roadmap
 - Phase 3 verification outstanding: observe real details forms in supported categories, confirm selectors and dropdown semantics, and repeat the integration tests. Do not treat provisional mapping as production-ready.
 - Phase 4: practice workflow implemented; live form adapters and live storage-to-form integration remain gated pending Phase 3 verification.
-- Phase 5: encryption, security review, reliability and error handling.
-- Phase 6: performance and compatibility tests and production packaging. The 3-5 second target has not been measured.
+- Phase 5: security review, privacy controls, local backup/restore and reliability improvements. No extension-managed encryption.
+- Phase 6: regression, scan optimization and preview packaging. Live compatibility and the 3-5 second target remain unverified.
 
 Never bypass CAPTCHA, OTP, waiting rooms, paste restrictions or other site controls. Payment and final submission remain manual. No affiliation with TTD and no guarantee of ticket availability.
 
@@ -71,6 +71,20 @@ Open the extension popup and choose **Open practice workspace** under Data-entry
 
 New modules: scripts/fieldValidator.js, scripts/quickFill.js, scripts/workflowManager.js, scripts/clipboardManager.js, components/assistPanel.js and practice/ (HTML/CSS/controller). Phase 3 mapping can optionally return local control references to the practice adapter; production recognition messages remain metadata-only. No additional permissions were introduced.
 
-Live activation requires verified real details-form mapping for each category, a reviewed site-permitted interaction adapter, safe real-profile review and pairing, and tests on a legitimate non-submitting live form. These are not completed. No security/encryption upgrade (Phase 5) or release packaging (Phase 6) was performed.
+Live activation requires verified real details-form mapping for each category, a reviewed site-permitted interaction adapter, safe real-profile review and pairing, and tests on a legitimate non-submitting live form. These are not completed. Phase 5 adds security and privacy controls without encryption; Phase 6 produces a local release preview; fresh Chrome installation remains pending.
 
 Run node tests/assistance.mjs in addition to the Phase 1-3 suites.
+
+
+## Phase 5 security and privacy
+See SECURITY.md for the threat model, permissions, storage schema, backup and recovery instructions and limitations. The popup masks sensitive values, rejects malformed records or messages, and gives explicit reveal controls. The backup page supports local JSON export/validated replacement after confirmation. Use Settings > Copy sanitized diagnostics to copy only current popup error codes and timestamps. The practice workspace pauses when hidden and has an explicit clipboard clear control. No additional permissions or external network connections.
+Run node tests/security.mjs in addition to all existing test suites. Use only synthetic data for destructive backup/restore or clear testing.
+
+## Phase 6 release preview
+Download or extract ttd-quickfill-release.zip and follow USER_GUIDE.md. See PROJECT_AUDIT.md, TESTING_REPORT.md, SECURITY_REPORT.md, CHANGELOG.md, PRIVACY_POLICY.md and WEB_STORE_PREPARATION.md. No public publication or live autofill is authorized by this preview.
+
+## Phase 7 - distribution website
+The public preview website is hosted at https://ttd-quickfill-sandy.vercel.app/. Its independent static source is in website/; it provides installation guidance, a verified local ZIP checksum, support links and a privacy notice. It collects no passenger data. Vercel direct deployment succeeded; GitHub automatic deployment is not connected. See website/README.md.
+
+### Version 1.4.1 - popup layout
+The action popup now uses a fixed 720 CSS pixel document width rather than a viewport-relative cap. Navigation fits on one row; profile and integration panels use two-column layouts; profile editors are wider. Verified visual layout on the installed Chrome copy (Windows) and unchanged local record count. The updated ZIP contains 43 validated files. Other display sizes and a fresh unpacked install remain pending.

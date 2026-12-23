@@ -1,37 +1,38 @@
-import {categories, bookingUrl} from '../scripts/common.js';
-import {card, placeholderButton} from '../components/cards.js';
+import {categories,bookingUrl} from '../scripts/common.js';
+import {card} from '../components/cards.js';
 import {generalFields,limit} from '../scripts/validation.js';
-
-const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
-  .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
-
-function pilgrimCard(p) {
-  const tail = p.idProofNumber.slice(-Math.min(4,p.idProofNumber.length-2));
-  return `<article class="person" data-id="${escape(p.id)}">
-    <div><strong>${escape(p.name)}</strong>
-    <p>${escape(p.age)} yrs · ${escape(p.gender)}</p>
-    <p>${escape(p.idProofType)} · •••• ${escape(tail)}</p></div>
-    <div><button data-action="edit">Edit</button><button class="danger" data-action="delete">Delete</button></div>
-  </article>`;
+import {displayValue} from '../scripts/privacyManager.js';
+export function dashboard(category,{pilgrims=[],generalDetails=null}={}){
+  const full=pilgrims.length>=limit;
+  const list=pilgrims.length?'<div id="pilgrim-list"></div>':'<div class="empty"><strong>No pilgrims added</strong><p>Add each name exactly as it appears on the ID.</p></div>';
+  const details=Object.entries(generalFields).map(([key,label])=>'<dt>'+label+'</dt><dd data-general="'+key+'">-</dd>').join('');
+  return `<section class="hero"><div><h1>${categories[category]??categories.pilgrim}</h1>
+  <p>One list shared across all booking categories.</p></div><div class="hero-meta"><span>${pilgrims.length} / ${limit} pilgrims</span><span>Local storage only</span></div></section>
+  <div class="actions"><button class="primary" data-action="quickfill">Data-entry assistance</button><a class="secondary" href="${bookingUrl}" target="_blank" rel="noopener noreferrer">Open Booking Page</a></div>
+  <div class="profiles-grid">${card('Pilgrims',list+`<button class="secondary wide" data-action="add" ${full?'disabled':''}>+ Add Pilgrim</button>`,`<span class="count">${pilgrims.length}/6</span>`)}
+  ${card('General Details','<dl>'+details+'</dl><button class="secondary wide" data-action="reveal-general">Show contact details</button>',`<button class="secondary" data-action="general">${generalDetails?'Edit':'Add details'}</button>`)}
+  </div><div id="integration-panel"></div>
+  ${card('Getting started','<p>Save details, open the official booking page, inspect the detected fields and review your information. Continue booking manually. Try the assistance modes with synthetic data in the practice workspace; live interaction is not enabled.</p>')}`;
 }
-
-export function dashboard(category, {pilgrims=[],generalDetails=null} = {}) {
-  const full = pilgrims.length >= limit;
-  const list = pilgrims.length ? pilgrims.map(pilgrimCard).join('') :
-    '<div class="empty"><strong>No pilgrims added</strong><p>Add each name exactly as it appears on the ID.</p></div>';
-  const details = Object.entries(generalFields).map(([key,label]) =>
-    `<dt>${label}</dt><dd>${escape(generalDetails?.[key] || (key==='country'?'India':'—'))}</dd>`).join('');
-  return `<section class="hero">
-    <span class="eyebrow">TTD QUICKFILL</span><h1>${categories[category]}</h1>
-    <p>One list shared across all booking categories.</p>
-    <div class="hero-meta"><span>${pilgrims.length} / ${limit} pilgrims</span><span>Local storage only</span></div>
-  </section>
-  <div class="actions"><button class="primary" data-action="quickfill">Data-entry assistance</button>
-  <a class="secondary" href="${bookingUrl}" target="_blank" rel="noopener noreferrer">Open Booking Page ↗</a></div>
-  ${card('Pilgrims',list + `<button class="secondary wide" data-action="add" ${full?'disabled':''}>+ Add Pilgrim</button>
-  ${full?'<p>Six pilgrims saved. Remove one to add another.</p>':''}`,`<span class="count">${pilgrims.length}/6</span>`)}
-  ${card('General Details','<dl>'+details+'</dl>',`<button class="secondary" data-action="general">${generalDetails?'Edit':'Add details'}</button>`)}
-  ${card('Getting started','<p>Save your profiles here. Live assistance requires verified form mappings. Try the three modes using synthetic data.</p>')}`;
+function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e;}
+function button(action,label){const e=node('button',label);e.type='button';e.dataset.action=action;return e;}
+export function populateDashboard(root,booking,revealed=new Set(),generalRevealed=false){
+  const {pilgrims=[],generalDetails=null}=booking??{};
+  const list=root.querySelector('#pilgrim-list');
+  if(list){
+    list.replaceChildren();
+    pilgrims.forEach((p,i)=>{
+      const show=revealed.has(p.id), article=node('article','');article.className='person';article.dataset.id=p.id;
+      const metadata=node('div','');
+      metadata.append(node('strong',show?p.name:'Pilgrim '+(i+1)),node('p',p.age+' yrs · '+p.gender),node('p',p.idProofType+' · '+displayValue('idProofNumber',p.idProofNumber,show)));
+      const actions=node('div','');const del=button('delete','Delete');del.className='danger';
+      actions.append(button('reveal-pilgrim',show?'Hide details':'Show details'),button('edit','Edit'),del);
+      article.append(metadata,actions);list.append(article);
+    });
+  }
+  for(const e of root.querySelectorAll('[data-general]')){
+    const key=e.dataset.general;e.textContent=displayValue(key,generalDetails?.[key],generalRevealed);
+  }
+  const toggle=root.querySelector('[data-action="reveal-general"]');
+  if(toggle){toggle.disabled=!generalDetails;toggle.textContent=generalRevealed?'Hide contact details':'Show contact details';}
 }
-
-

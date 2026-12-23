@@ -1,0 +1,2 @@
+# TTD QuickFill distribution site
+Static, dependency-free HTML/CSS site. No account, form or tracker. Extension ZIP is a preview with live filling disabled. Vercel project root: website; Framework preset: Other; no build/install commands; output directory: . . The site uses only its own assets. Use a preview deployment first, verify both pages and download, and connect GitHub when repository access is available. Do not upload personal backups or local browser data. On new extension releases update the ZIP, version labels, size and SHA-256 digest.

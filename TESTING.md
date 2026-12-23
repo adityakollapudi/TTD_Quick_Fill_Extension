@@ -70,3 +70,27 @@ The full live form verification criterion is not yet met. No Phase 4 functionali
 | Real TTD details fields, rejected paste on live site, real profiles, profile choice/reordering in assistance | Pending; no verified live details adapter |
 
 Practice simulations are not evidence of actual TTD site compatibility. Browser paste-rejection switch and six-profile full browser run were not separately exercised. After changing the mapped control progress listener, Node suites were rerun; the revised listener requires further Chrome regression review. No test booking, payment, security-control interaction or real personal data transmission occurred.
+
+## Phase 5 - security and reliability (23 December 2026)
+
+| Check | Result |
+|---|---|
+| Invalid/missing/corrupt records and unknown schema versions | Passed Node, corruption preserved |
+| Malformed messages, unexpected sender/frame/origin and arbitrary report text | Passed Node and Chrome fixture |
+| Masked ID, general phone/email, numbered pilgrim label | Passed Node, masked installed Chrome dashboard |
+| Backup JSON round trip, malformed backup, length bound, stale restore, corrupted-data recovery | Passed Node |
+| Storage failure, record conflicts, no sensitive diagnostic content | Passed Node |
+| Existing preference, booking, recognition and assistance suites | Passed Node |
+| MV3 reload / permission scope / no external sources | Passed Chrome reload and manifest assertions |
+| Official homepage read-only scan on tightened protocol | Passed Chrome |
+| Delayed row rendering, dynamic changes, unauthorized message rejection, pagehide disconnect | Initial observer regression found and corrected; Chrome fixture passed all 14 assertions |
+| Backup page and confirmation UI | Passed Chrome: download disabled until acknowledgement, replacement disabled until file validation and confirmation; cancelled without changes |
+| Actual export and restore against synthetic Chrome profile | Pending; existing profile not overwritten or exported |
+| Clear all data | Storage operation passed Node; confirmation UI included, no destructive action on real profile |
+| Rapid duplicate actions and interrupted workflow | Generation and pending guards implemented; previous assistance suite passed; stress/browser interruption tests pending |
+| Real live TTD form actions | Still gated (Phases 3–4 pending real mappings) |
+
+All source JavaScript passed node --check. No personal data was exported, imported, cleared, or sent to an external site during this update. No booking was submitted. See SECURITY.md for limitations.
+
+## Phase 6 release preview
+See TESTING_REPORT.md for final regression, package verification and outstanding compatibility checks.

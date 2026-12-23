@@ -18,7 +18,7 @@
   const actual=f.detect;
   f.detect=(root)=>actual(root,url);
   window.chrome??={};
-  window.chrome.runtime={id:'test-extension',sendMessage:async()=>{changes++;},
+  window.chrome.runtime={id:'test-extension',getURL:path=>'chrome-extension://test-extension/'+path,sendMessage:async()=>{changes++;},
     onMessage:{addListener:fn=>listener=fn,removeListener:()=>listener=null}};
   const script=document.createElement('script');script.src='../ttd-quickfill/scripts/content.js';
   await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script)});
@@ -36,7 +36,10 @@
   check(scan().rows.length===2,'second row dynamically recognized');
   const input=body.rows[0].cells[4].firstElementChild;
   input.value='SYNTHETIC_SECRET';
-  listener({type:'ttd:scan'},{id:'test-extension'},r=>{check(!JSON.stringify(r).includes(input.value),'no control values in report');});
+  listener({type:'ttd:scan'},{id:'test-extension',url:'chrome-extension://test-extension/background/service-worker.js'},r=>{check(!JSON.stringify(r).includes(input.value),'no control values in report');});
+  let rejected=true;listener({type:'ttd:scan',payload:'bad'},{id:'test-extension',url:'chrome-extension://test-extension/background/service-worker.js'},()=>rejected=false);
+  listener({type:'ttd:scan'},{id:'test-extension',url:'https://evil.example/',tab:{id:1}},()=>rejected=false);
+  check(rejected,'malformed and unauthorized messages rejected');
   input.disabled=true;
   check(scan().rows[0][4].available===false,'disabled control reported');
   form.querySelector('section:nth-child(2)').insertAdjacentHTML('beforeend','<label>City<input></label>');
@@ -46,6 +49,6 @@
   form.replaceChildren();
   document.querySelector('h1').textContent='Angapradakshinam';
   check(scan().status==='waiting','removed form resets detection');
+  window.dispatchEvent(new Event('pagehide'));check(listener===null,'observer listener disconnected on pagehide');
   document.title=checks.some(x=>x.startsWith('FAIL'))?'FAIL - TTD fixture':'PASS - TTD fixture';
 })().catch(error=>{document.querySelector('#results').textContent+='\nFAIL '+error.message;document.title='FAIL - TTD fixture';});
-

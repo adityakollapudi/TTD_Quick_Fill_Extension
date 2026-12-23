@@ -11,7 +11,7 @@ export async function readPreferences(categories) {
 }
 
 export function savePreferences(state) {
-  const preferences = { ...state };
+  const preferences = {category:['pilgrim','srivani','srivari','group'].includes(state?.category)?state.category:defaults.category,rememberCategory:state?.rememberCategory!==false,largerText:state?.largerText===true};
   if (!preferences.rememberCategory) delete preferences.category;
   return chrome.storage.local.set({ preferences });
 }

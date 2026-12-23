@@ -29,9 +29,16 @@ await wf.start('quickpaste');general[0].element.value='wrong';wf.check();assert.
 general[0].element.value='Example';wf.check();assert.equal(wf.counts.all.done,1);assert.equal(wf.index,1);
 wf.pause();await wf.start('typeassist');assert.equal(wf.counts.all.done,1);
 general[1].element.value='Example';wf.check();assert.equal(wf.counts.all.done,2);
+// A previously completed field can become pending while a later field is active.
+general[0].element.value='';assert(wf.recheck());assert.equal(wf.counts.all.done,1);
+wf.index=wf.fields.length-1;wf.advance();assert.equal(wf.index,0);
 snapshot={...snapshot,rows:rows.slice(1)};wf.check();assert.equal(wf.state,'FAILED');assert.equal(wf.fields.length,0);
 snapshot={...snapshot,rows};wf.reset();wf.cancel();assert.equal(wf.state,'CANCELLED');
 wf.reset();assert.equal(wf.state,'READY');
+const run=wf.start('quickfill');
+const generation=wf.generation;
+await wf.start('quickfill');assert.equal(wf.generation,generation);
+wf.cancel();await run;assert.equal(wf.state,'CANCELLED');assert.equal(wf.fields.length,0);
 const item={...field('name'),expected:'Example'};
 assert.equal(await populate(item,()=>true,async()=>{}),'completed');
 item.element.value='existing';assert.equal(await populate(item,()=>true,async()=>{}),'manual');assert.equal(item.element.value,'existing');

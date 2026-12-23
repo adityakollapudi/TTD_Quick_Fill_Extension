@@ -14,12 +14,16 @@ export function validate(kind, input) {
   const fields = kind === 'general' ? generalFields : pilgrimFields;
   const data = {}, errors = {};
   for (const [key,label] of Object.entries(fields)) {
-    const value = String(input[key] ?? '').trim();
-    data[key] = value;
-    if (!value && key !== 'gothram') errors[key] = label + ' is required.';
+    const raw=input?.[key];
+    const value=(typeof raw==='string'||(key==='age'&&typeof raw==='number'))?String(raw):'';
+    if(raw!==undefined&&raw!==null&&typeof raw!=='string'&&!(key==='age'&&typeof raw==='number'))errors[key]='Enter a valid value.';
+    data[key] = ['idProofNumber','mobileNumber'].includes(key)?value:value.trim();
+    if (!value.trim() && key !== 'gothram') errors[key] = label + ' is required.';
     if (value.length > 150) errors[key] = 'Use at most 150 characters.';
+    if(/[\u0000-\u001f\u007f]/.test(value))errors[key]='Control characters are not allowed.';
   }
   if (kind === 'general') {
+    for(const key of ['country','state','city'])if(data[key]&&!/\p{L}/u.test(data[key]))errors[key]='Enter a place name.';
     const india = /^india$/i.test(data.country);
     const phone = data.mobileNumber.replace(/[\s()-]/g,'');
     if (phone && !(india ? /^(?:\+91)?[6-9]\d{9}$/ : /^\+?[1-9]\d{6,14}$/).test(phone))
@@ -37,12 +41,12 @@ export function validate(kind, input) {
     data.age = Number(data.age);
     if (!genders.includes(data.gender)) errors.gender = 'Choose a gender.';
     if (!proofs.includes(data.idProofType)) errors.idProofType = 'Choose a document type.';
-    data.idProofNumber = data.idProofNumber.replace(/\s/g,'').toUpperCase();
+    const proofNumber = data.idProofNumber.replace(/\s/g,'');
     if (data.idProofType === 'Aadhaar Card') {
-      if (!/^[2-9]\d{11}$/.test(data.idProofNumber)) errors.idProofNumber = 'Enter 12 digits starting with 2–9.';
-    } else if (!/^[A-Z0-9]{4,20}$/.test(data.idProofNumber)) {
+      if (!/^[2-9]\d{11}$/.test(proofNumber)) errors.idProofNumber = 'Enter 12 digits starting with 2–9.';
+    } else if (!/^[A-Za-z0-9]{4,20}$/.test(proofNumber)) {
       errors.idProofNumber = 'Use 4–20 letters or digits.';
     }
   }
-  return {data,errors};
+  return {data,errors,unverified: true};
 }
