@@ -73,3 +73,4 @@ dialog small:empty,dialog [role=alert]:empty{display:none}
 #status{pointer-events:none}
 
 .integration dl{margin:8px 0}.integration details{padding:8px 0}.map-fields{list-style:none;margin:0;padding:0}.map-fields li{border-top:1px solid #eee;padding:5px 0;display:grid;gap:2px}.map-fields small{color:var(--muted)}
+.assist-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.assist-modes button{font-size:.8rem;padding:8px 5px}#assist-panel dl{margin:8px 0}

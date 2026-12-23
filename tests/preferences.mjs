@@ -8,7 +8,7 @@ import {navigation} from '../ttd-quickfill/components/navigation.js';
 const root='ttd-quickfill/';
 const manifest=JSON.parse(readFileSync(root+'manifest.json'));
 assert.equal(manifest.manifest_version,3);
-assert.equal(manifest.version,'1.1.0');
+assert.equal(manifest.version,'1.2.0');
 assert.deepEqual(manifest.permissions,['storage']);
 assert.deepEqual(manifest.host_permissions,['https://ttdevasthanams.ap.gov.in/*']);
 assert.deepEqual(manifest.content_scripts[0].matches,manifest.host_permissions);
@@ -39,7 +39,8 @@ for(const category of Object.keys(categories)){
  await savePreferences({...state,rememberCategory:false});
  assert(!('category' in store.preferences)); assert.equal((await read()).category,'pilgrim');
 }
-assert(settings(defaults).includes(referenceUrl));assert(settings(defaults).includes('1.1.0'));
+assert(settings(defaults).includes(referenceUrl));assert(settings(defaults).includes('1.2.0'));
 store.preferences={category:'invalid',largerText:'true'};assert.deepEqual(await read(),defaults);
 await savePreferences(defaults);assert.deepEqual(await read(),defaults);
 console.log('PASS: manifest, icon dimensions, popup assets, category rendering, fields, settings, URLs and preference storage');
+

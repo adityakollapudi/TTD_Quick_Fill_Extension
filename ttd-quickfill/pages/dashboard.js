@@ -26,10 +26,12 @@ export function dashboard(category, {pilgrims=[],generalDetails=null} = {}) {
     <p>One list shared across all booking categories.</p>
     <div class="hero-meta"><span>${pilgrims.length} / ${limit} pilgrims</span><span>Local storage only</span></div>
   </section>
-  <div class="actions">${placeholderButton('QuickFill','quickfill',true)}
+  <div class="actions"><button class="primary" data-action="quickfill">Data-entry assistance</button>
   <a class="secondary" href="${bookingUrl}" target="_blank" rel="noopener noreferrer">Open Booking Page ↗</a></div>
   ${card('Pilgrims',list + `<button class="secondary wide" data-action="add" ${full?'disabled':''}>+ Add Pilgrim</button>
   ${full?'<p>Six pilgrims saved. Remove one to add another.</p>':''}`,`<span class="count">${pilgrims.length}/6</span>`)}
   ${card('General Details','<dl>'+details+'</dl>',`<button class="secondary" data-action="general">${generalDetails?'Edit':'Add details'}</button>`)}
-  ${card('Getting started','<p>Save your profiles here. Enter them manually on the official portal until QuickFill is available in Phase 4.</p>')}`;
+  ${card('Getting started','<p>Save your profiles here. Live assistance requires verified form mappings. Try the three modes using synthetic data.</p>')}`;
 }
+
+

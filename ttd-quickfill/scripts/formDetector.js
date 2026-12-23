@@ -24,6 +24,7 @@
     return {...page,status:g&&p?'form':g||p?'partial':'waiting',general,rows,
       provisional:true,selectionSection:!!selection,selection:selection?f.mapControls(selection,f.selection).filter(x=>x.confidence):[]};
   }
-  f.detect=detect;
+  f.detect=detect; f.section=section;
 })();
+
 

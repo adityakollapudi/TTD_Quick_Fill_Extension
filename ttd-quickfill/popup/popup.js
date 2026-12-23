@@ -1,3 +1,4 @@
+import {assistPanel} from '../components/assistPanel.js';
 import {integrationStatus} from '../components/integrationStatus.js';
 let report,scanSequence=0;
 async function refreshIntegration(){
@@ -8,7 +9,7 @@ async function refreshIntegration(){
 }
 function renderIntegration(){
   const target=document.querySelector('#integration-panel');
-  if(target)target.innerHTML=integrationStatus(report,booking);
+  if(target)target.innerHTML=integrationStatus(report,booking)+assistPanel(report,booking);
 }
 chrome.runtime.onMessage.addListener((message,sender)=>{
   if(message?.type==='ttd:changed'&&sender.id===chrome.runtime.id&&sender.tab)refreshIntegration();
@@ -50,7 +51,7 @@ document.addEventListener('click',async event=>{
     window.scrollTo(0,0);
   } else if(action==='language') {active='settings'; render(); notify('English is the only language currently.');}
   else if(action==='scan') refreshIntegration();
-  else if(action==='quickfill') futureFeature('QuickFill',4);
+  else if(action==='quickfill') document.querySelector('#assist-panel')?.scrollIntoView({behavior:'smooth'});
   else if (['add','edit','delete','general','clear'].includes(action)) {
     const id = button.closest('[data-id]')?.dataset.id;
     const record = action==='general' ? booking.generalDetails : booking.pilgrims.find(p=>p.id===id);
@@ -79,3 +80,4 @@ async function load() {
 }
 await load();
 await refreshIntegration();
+

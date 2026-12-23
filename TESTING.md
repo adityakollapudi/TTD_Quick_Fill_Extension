@@ -51,3 +51,22 @@ Phase 1 does not implement passenger storage, TTD integration, autofill, or dest
 Repeat the fixture by opening tests/form-fixture.html in desktop Chrome. It uses synthetic DOM and a mock Runtime Messaging layer to exercise the actual content observer; it does not simulate production authentication or prove compatibility with live website markup. Run node tests/recognition.mjs for pure recognition and pairing checks. Reload the installed extension and the official tab. Open the toolbar popup on the official portal and an unrelated site, and compare status. When a real booking-details stage is legitimately available, inspect the recognized fields against the actual labels without entering or submitting any personal details.
 
 The full live form verification criterion is not yet met. No Phase 4 functionality was implemented.
+
+## Phase 4 preview - 23 December 2026
+
+| Check | Result |
+|---|---|
+| v1.2.0 unpacked Chrome reload and popup | Passed |
+| Live actions disabled on unverified pages | Passed, popup |
+| Practice link and synthetic plan | Passed in Chrome |
+| QuickFill seven general and ten passenger fields | Passed in Chrome, 17/17 verified |
+| Quick Paste mobile and email | Passed actual Chrome Copy and Ctrl+V, 2/17 |
+| Pause and Type Assist | Passed Chrome, retained 2/17 then manually typed city, 3/17 |
+| Page reload | Passed Chrome, reset progress |
+| Multiple row pairing and missing details | Passed Node plan tests |
+| Mismatched rows, dynamic structure invalidation, incorrect ID/mobile | Passed Node tests |
+| Cancel, restart, clipboard failure, rejected direct population, non-overwrite | Passed Node tests |
+| Phase 1-3 suites | Passed Node regression tests |
+| Real TTD details fields, rejected paste on live site, real profiles, profile choice/reordering in assistance | Pending; no verified live details adapter |
+
+Practice simulations are not evidence of actual TTD site compatibility. Browser paste-rejection switch and six-profile full browser run were not separately exercised. After changing the mapped control progress listener, Node suites were rerun; the revised listener requires further Chrome regression review. No test booking, payment, security-control interaction or real personal data transmission occurred.

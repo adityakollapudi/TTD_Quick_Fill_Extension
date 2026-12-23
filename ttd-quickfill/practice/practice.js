@@ -1,0 +1,100 @@
+import {Workflow} from '../scripts/workflowManager.js';
+import {copyValue} from '../scripts/clipboardManager.js';
+import {sensitive} from '../scripts/fieldValidator.js';
+const f=globalThis.TTDRecognition, $=id=>document.getElementById(id);
+const mock=$('mockForm');
+const sample={generalDetails:{mobileNumber:'9000000000',email:'practice@example.invalid',country:'India',state:'Andhra Pradesh',city:'Practice City',pincode:'500001',gothram:'Example'},pilgrims:[
+ {name:'Example Pilgrim One',age:35,gender:'Male',idProofType:'Passport',idProofNumber:'TEST0001'},
+ {name:'Example Pilgrim Two',age:28,gender:'Female',idProofType:'Passport',idProofNumber:'TEST0002'}]};
+const mockInput=(label,type='text')=>'<label>'+label+'<input type="'+type+'"></label>';
+const mockSelect=(label,options)=>'<label>'+label+'<select><option value="" label="">Choose...</option>'+options.map(x=>'<option>'+x+'</option>').join('')+'</select></label>';
+function rebuild(){
+  mock.innerHTML='<section><h3>General Details</h3><div class="grid">'+mockInput('Mobile Number','tel')+mockInput('Email Address','email')+mockSelect('Country',['India'])+mockSelect('State',['Andhra Pradesh'])+mockInput('City')+mockInput('Pincode')+mockInput('Gothram')+'</div></section>'+
+  '<section><h3>Pilgrim Details</h3>'+Array.from({length:Number($('rowCount').value)},(_,i)=>'<fieldset class="row"><legend>Pilgrim '+(i+1)+'</legend><div class="grid">'+mockInput('Name')+mockInput('Age','number')+mockSelect('Gender',['Male','Female','Other'])+mockSelect('Photo ID Proof',['Passport','Aadhaar Card'])+mockInput('Photo ID Number')+'</div></fieldset>').join('')+'</section>';
+  // A truly blank selection reads as a blank control, not the displayed prompt.
+  mock.querySelectorAll('select').forEach(e=>e.options[0].label='');
+}
+rebuild();
+const adapter={scan(){
+  // This is a local synthetic fixture, never a production adapter.
+  // Map the explicitly local form using the same semantic sections and field aliases.
+  const g=f.section(mock,['general details']), p=f.section(mock,['pilgrim details']);
+  return {scope:'practice',verified:!!g&&!!p,structure:'fixture-v1',general:g?f.mapControls(g,f.general,()=>null,true):[],rows:f.rows(p,true)};
+}};
+let reveal=false;
+const text=(id,value)=>$(id).textContent=value;
+function render(w){
+  text('readiness',w.state.replaceAll('_',' ')+' | '+sample.pilgrims.length+' synthetic profiles / '+$('rowCount').value+' rows');
+  const stats=w.counts;
+  $('progress').replaceChildren();
+  for(const [label,key] of [['General details','general'],['Pilgrim details','pilgrims'],['Overall','all']]){
+    const line=document.createElement('div');line.className='progressline';line.textContent=label+' '+stats[key].done+'/'+stats[key].total;
+    const bar=document.createElement('progress');bar.max=stats[key].total||1;bar.value=stats[key].done;bar.setAttribute('aria-label',label);$('progress').append(line,bar);
+  }
+  const field=w.current, canWork=['RUNNING_QUICKPASTE','RUNNING_TYPEASSIST','PAUSED','READY'].includes(w.state);
+  $('current').replaceChildren();
+  if(field){
+    const box=document.createElement('div');box.className='current';
+    const title=document.createElement('strong');title.textContent=(field.row?'Pilgrim '+field.row+' - ':'General - ')+field.label;
+    const value=document.createElement('p');value.className='expected';value.textContent=field.expected==null?'Missing saved value':sensitive(field.property)&&!reveal?'••••••••':String(field.expected);
+    const status=document.createElement('p');status.textContent='Status: '+field.status;box.append(title,value,status);$('current').append(box);
+  }
+  for(const id of ['copy','reveal','focus','check','prev','next','skip'])$(id).disabled=!field||!canWork;
+  $('copy').disabled=!field||!canWork||field.expected==null;
+  $('focus').disabled=!field?.element||!canWork;
+  $('reveal').disabled=!field||!canWork||!sensitive(field.property);
+  text('reveal',reveal?'Hide value':'Show value');
+  $('pause').disabled=!w.state.startsWith('RUNNING');
+  $('cancel').disabled=['IDLE','CANCELLED','FAILED'].includes(w.state);
+  document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=!['READY','PAUSED','COMPLETED'].includes(w.state));
+  text('message',w.message);
+  $('review').replaceChildren();
+  w.fields.forEach((entry,i)=>{
+    const button=document.createElement('button');button.type='button';button.disabled=!canWork;
+    button.textContent=(entry.row?'P'+entry.row+' · ':'')+entry.label+' — '+entry.status;
+    button.className=entry.status==='completed'?'done':entry.status==='pending'?'pending':'failed';
+    button.setAttribute('aria-current',String(i===w.index));button.onclick=()=>{reveal=false;w.select(i);};$('review').append(button);
+  });
+  mock.querySelectorAll('.assist-target').forEach(e=>e.classList.remove('assist-target'));
+  if(canWork&&field?.element?.isConnected)field.element.classList.add('assist-target');
+}
+const workflow=new Workflow(adapter,structuredClone(sample),render);
+function reset(){reveal=false;workflow.booking=structuredClone(sample);if($('missing').checked)workflow.booking.generalDetails=null;workflow.reset();}
+reset();
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{reveal=false;workflow.start(b.dataset.mode);});
+$('copy').onclick=async()=>{
+  const field=workflow.current;if(!field||!workflow.guard())return;
+  const copied=await copyValue(field.expected);
+  if(workflow.current!==field)return;
+  workflow.message=copied?'Copied. Paste it manually into the highlighted field.':'Clipboard denied. Show the expected value and copy it manually.';
+  if(!copied)reveal=true;render(workflow);if(copied)field.element?.focus();
+};
+$('focus').onclick=()=>{if(workflow.guard())workflow.current?.element?.focus();};
+$('reveal').onclick=()=>{reveal=!reveal;render(workflow);};
+$('check').onclick=()=>{reveal=false;workflow.check();};
+$('prev').onclick=()=>{reveal=false;workflow.select(workflow.index-1);};
+$('next').onclick=()=>{reveal=false;workflow.select(workflow.index+1);};
+$('skip').onclick=()=>{reveal=false;workflow.skip();};
+$('pause').onclick=()=>workflow.pause();
+$('cancel').onclick=()=>{reveal=false;workflow.cancel();};
+$('restart').onclick=reset;
+$('rowCount').onchange=()=>{rebuild();if(workflow.state!=='CANCELLED')workflow.guard();};
+$('missing').onchange=reset;
+$('clear').onclick=()=>{rebuild();reset();};
+// Only mapped local fixture fields are read, and only during a guided session.
+mock.addEventListener('input',event=>{
+  if($('reject').checked&&workflow.state==='RUNNING_QUICKFILL'&&event.target.matches('input'))event.target.value='';
+  if(!workflow.fields.some(field=>field.element===event.target))return;
+  if(['COMPLETED','PAUSED','READY'].includes(workflow.state)){
+    if(workflow.recheck()){if(workflow.state==='COMPLETED'&&workflow.counts.all.done!==workflow.counts.all.total){workflow.state='PAUSED';workflow.message='A previously matching value changed.';}render(workflow);}return;
+  }
+  if(!['RUNNING_QUICKPASTE','RUNNING_TYPEASSIST'].includes(workflow.state))return;
+  if(workflow.current?.element===event.target){
+    reveal=false;workflow.check();
+  }
+});
+mock.addEventListener('paste',event=>{if($('noPaste').checked&&event.target===workflow.current?.element){event.preventDefault();text('message','Practice field rejects paste. Type the value manually.');}});
+window.addEventListener('pagehide',()=>workflow.cancel());
+
+
+

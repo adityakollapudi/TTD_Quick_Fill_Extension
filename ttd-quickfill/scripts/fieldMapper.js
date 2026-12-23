@@ -48,7 +48,7 @@
     if(!ranked.length || ranked[0][1]<80 || ranked.length>1) return null;
     return {property:ranked[0][0],confidence:ranked[0][1]};
   }
-  function mapControls(container,dictionary,headerFor=()=>null) {
+  function mapControls(container,dictionary,headerFor=()=>null,includeElement=false) {
     const matches=[];
     for(const e of container.querySelectorAll(selector)) {
       if(!visible(e)||!safeControl(e)) continue;
@@ -60,7 +60,7 @@
     }
     return Object.keys(dictionary).map(property=>{
       const candidates=matches.filter(x=>x.property===property);
-      if(candidates.length===1) {const {element,...report}=candidates[0];return report;}
+      if(candidates.length===1) {const {element,...report}=candidates[0];return includeElement?candidates[0]:report;}
       const group=candidates.length>1 && candidates.every(x=>x.type==='input:radio' && x.element.name && x.element.name===candidates[0].element.name);
       if(group){const {element,...report}=candidates[0];return {...report,available:candidates.some(x=>x.available)};}
       return {property,label:dictionary[property][0],confidence:0,available:false,reason:candidates.length?'Ambiguous controls':'Unresolved'};
@@ -68,4 +68,5 @@
   }
   Object.assign(f,{general,pilgrim,selection,selector,visible,safeControl,match,mapControls});
 })();
+
 

@@ -1,4 +1,4 @@
-# TTD QuickFill - Phase 3 (v1.1.0)
+# TTD QuickFill - Phase 4 preview (v1.2.0)
 
 An independent Chrome extension for preparing TTD darshan and seva booking information, with read-only recognition of official booking pages. This release does not fill fields, choose tickets or submit bookings. The live passenger form is not yet verified.
 
@@ -35,7 +35,7 @@ After editing, click Reload on its card in chrome://extensions/ and reopen the p
 ## Phase 2 passenger management
 All four categories share one ordered list, maximum six. Choose Add Pilgrim, enter the five required fields and Save. Edit or delete from a card. Delete requires confirmation. General Details has a separate Add or Edit action. Gothram is optional. Clear form resets unsaved inputs. Cancel discards changes. Settings > Clear all booking data removes profiles and general details after confirmation and retains preferences.
 
-Only saved changes persist. chrome.storage.local holds full identity numbers without encryption; masking is for display only. Use synthetic data for testing. No extension backend. QuickFill remains a Phase 4 notice. Local data is restricted to trusted extension contexts via Chrome storage access level.
+Only saved changes persist. chrome.storage.local holds full identity numbers without encryption; masking is for display only. Use synthetic data for testing. No extension backend. QuickFill, Quick Paste and Type Assist are available in the synthetic practice workspace only. Local data is restricted to trusted extension contexts via Chrome storage access level.
 
 scripts/validation.js defines format checks and document choices. Ages 1-120 and alphanumeric passports of 4-20 characters are application assumptions. Aadhaar validation checks format only. Outside India, generic international phone and postal checks apply. No official acceptance or ID authenticity is verified. storage/storage.js uses stable UUIDs and Web Locks to serialize writes. Reopen other already-open views to see saved changes. Concurrent edits to the same record use last saved values.
 
@@ -49,7 +49,7 @@ Angapradakshinam slot booking at /apd/slot-booking was observed on the real port
 
 ## Roadmap
 - Phase 3 verification outstanding: observe real details forms in supported categories, confirm selectors and dropdown semantics, and repeat the integration tests. Do not treat provisional mapping as production-ready.
-- Phase 4: user-triggered QuickFill where permitted, guided paste, manual Type Assist and value verification.
+- Phase 4: practice workflow implemented; live form adapters and live storage-to-form integration remain gated pending Phase 3 verification.
 - Phase 5: encryption, security review, reliability and error handling.
 - Phase 6: performance and compatibility tests and production packaging. The 3-5 second target has not been measured.
 
@@ -58,3 +58,19 @@ Never bypass CAPTCHA, OTP, waiting rooms, paste restrictions or other site contr
 ## Release workflow
 Validate, commit and push each completed phase to the requested GitHub repository. Stop for review before the next phase. 
 
+
+
+## Phase 4 preview - data-entry assistance
+Open the extension popup and choose **Open practice workspace** under Data-entry assistance. The local extension page uses two synthetic passenger profiles and a mock form. The official portal remains read-only. No live write adapter or real-profile transfer is enabled.
+
+- QuickFill: click the mode to populate blank, recognized native controls, dispatch input/change events, and verify the actual displayed value after a brief settling period. Existing conflicting values remain untouched. Select choices are matched against unique exact or appropriate case-normalized labels.
+- Quick Paste: choose a field, click Copy and manually paste into the focused/highlighted control. Clipboard failure reveals the synthetic expected value for manual copying. The next pending field is selected after verification.
+- Type Assist: type or select the displayed value manually; the assistant validates only mapped fixture fields. ID and mobile values are compared strictly; only harmless whitespace and selected case differences are normalized.
+- Pause preserves in-memory progress; Cancel clears the plan without erasing the form. Restart rebuilds the plan against current controls. Reload starts a new session. Changes to row count or control identity invalidate the plan. Review individual fields and use Next, Previous, Skip and Check value.
+- The fixture provides simulation switches for missing contact details, rejected population and rejected paste. It never loads real profiles, never sends information over the network, and provides no booking or submission controls.
+
+New modules: scripts/fieldValidator.js, scripts/quickFill.js, scripts/workflowManager.js, scripts/clipboardManager.js, components/assistPanel.js and practice/ (HTML/CSS/controller). Phase 3 mapping can optionally return local control references to the practice adapter; production recognition messages remain metadata-only. No additional permissions were introduced.
+
+Live activation requires verified real details-form mapping for each category, a reviewed site-permitted interaction adapter, safe real-profile review and pairing, and tests on a legitimate non-submitting live form. These are not completed. No security/encryption upgrade (Phase 5) or release packaging (Phase 6) was performed.
+
+Run node tests/assistance.mjs in addition to the Phase 1-3 suites.
