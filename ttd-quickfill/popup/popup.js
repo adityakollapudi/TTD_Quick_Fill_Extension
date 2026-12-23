@@ -1,3 +1,6 @@
+import {openEditor} from '../components/editor.js';
+import {getAllBookingData} from '../storage/storage.js';
+let booking;
 import {header} from '../components/header.js';
 import {navigation} from '../components/navigation.js';
 import {dashboard} from '../pages/dashboard.js';
@@ -10,7 +13,7 @@ const view=document.querySelector('#view');
 function render() {
   document.querySelector('#navigation').innerHTML=navigation(active);
   document.documentElement.classList.toggle('large',state.largerText);
-  view.innerHTML=active==='settings'?settings(state):dashboard(active);
+  view.innerHTML=active==='settings'?settings(state):dashboard(active,booking);
 }
 async function update(next) {
   busy=true;
@@ -29,10 +32,13 @@ document.addEventListener('click',async event=>{
     if(route==='settings') render();
     else if(!await update({...state,category:route})) {active=old; render();}
     window.scrollTo(0,0);
-  } else if(action==='language') {active='settings'; render(); notify('English is the only language in Phase 1.');}
+  } else if(action==='language') {active='settings'; render(); notify('English is the only language currently.');}
   else if(action==='quickfill') futureFeature('QuickFill',4);
-  else if(action==='add') futureFeature('Adding pilgrims',2);
-  else if(action==='clear') futureFeature('Passenger data management',2);
+  else if (['add','edit','delete','general','clear'].includes(action)) {
+    const id = button.closest('[data-id]')?.dataset.id;
+    const record = action==='general' ? booking.generalDetails : booking.pilgrims.find(p=>p.id===id);
+    openEditor(action,record,saved=>{booking=saved;render();});
+  }
   else if(action==='reset') {if(await update({...defaults})) notify('Preference defaults restored.');}
 });
 document.addEventListener('change',async event=>{
@@ -40,7 +46,18 @@ document.addEventListener('change',async event=>{
   if(busy) {render();return;}
   if(await update({...state,[event.target.id]:event.target.checked})) notify('Preferences saved.');
 });
-try {state=await readPreferences(Object.keys(categories));active=state.category;}
-catch {notify('Preferences unavailable. You can still preview the interface.');}
-finally {busy=false;render();}
-
+async function load() {
+  busy=true;
+  view.textContent='Loading saved details…';
+  try {
+    state=await readPreferences(Object.keys(categories));
+    active=state.category;
+    booking=await getAllBookingData();
+    render();
+    busy=false;
+  } catch {
+    view.innerHTML='<p>Unable to load local data. Your records are unchanged.</p><button class="secondary">Retry</button>';
+    view.querySelector('button').onclick=load;
+  }
+}
+await load();

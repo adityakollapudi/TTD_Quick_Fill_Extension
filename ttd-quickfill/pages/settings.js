@@ -7,7 +7,7 @@ export function settings(state) {
   <label class="setting">Larger text <input id="largerText" type="checkbox" ${state.largerText?'checked':''}></label>
   <label class="setting">Remember booking category <input id="rememberCategory" type="checkbox" ${state.rememberCategory?'checked':''}></label>
   <button class="secondary" data-action="reset">Restore preference defaults</button>`)}
-  ${card('Privacy',`<p>Only display preferences are stored locally in Phase 1. No passenger data, credentials or booking details are collected. No access to TTD pages is requested.</p>
-  ${placeholderButton('Clear saved passenger data','clear')}`)}
-  ${card('About TTD QuickFill',`<p>Version ${version()} · Phase 1</p><p>Independent booking preparation assistant. No affiliation with TTD or guarantee of ticket availability.</p><a href="${referenceUrl}" target="_blank" rel="noopener noreferrer">Reference website ↗</a>`)}`;
+  ${card('Privacy',`<p>Pilgrims and contact details are stored locally without encryption. Anyone with access to this Chrome profile could read them.</p>
+  ${placeholderButton('Clear all booking data','clear')}`)}
+  ${card('About TTD QuickFill',`<p>Version ${version()} · Phase 2</p><p>Independent booking preparation assistant. No affiliation with TTD or guarantee of ticket availability.</p><a href="${referenceUrl}" target="_blank" rel="noopener noreferrer">Reference website ↗</a>`)}`;
 }

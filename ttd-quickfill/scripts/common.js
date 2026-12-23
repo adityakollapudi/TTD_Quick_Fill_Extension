@@ -6,7 +6,10 @@ export const categories = {
   srivari: 'Srivari Seva',
   group: 'Group Seva'
 };
+let timer;
 export function notify(message) {
+  clearTimeout(timer);
+  if(message) timer=setTimeout(()=>notify(""),3500);
   document.querySelector('#status').textContent = message;
 }
 export function futureFeature(name, phase) {

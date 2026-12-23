@@ -1,6 +1,6 @@
-# TTD QuickFill — Phase 1 (v1.0.0)
+# TTD QuickFill — Phase 2 (v1.0.0)
 
-An independent Chrome extension foundation for preparing TTD darshan and seva booking information. Future phases aim to reduce repetitive entry time while respecting official booking controls. This release does not fill forms or store personal booking information.
+An independent Chrome extension foundation for preparing TTD darshan and seva booking information. Future phases aim to reduce repetitive entry time while respecting official booking controls. This release does not fill forms or interact with booking pages.
 
 ## Technology
 HTML5, CSS3, vanilla JavaScript ES modules, Manifest V3, Chrome Storage API, and a reserved Runtime Messaging helper. No dependencies or build process.
@@ -9,9 +9,9 @@ HTML5, CSS3, vanilla JavaScript ES modules, Manifest V3, Chrome Storage API, and
 - ttd-quickfill/manifest.json — action, icons, storage permission
 - ttd-quickfill/popup/ — popup shell, CSS, controller
 - ttd-quickfill/pages/ — dashboard and settings render functions (shared popup shell)
-- ttd-quickfill/components/ — reusable header, navigation and cards
+- ttd-quickfill/components/ — reusable header, navigation, cards and editor.js dialogs
 - ttd-quickfill/scripts/common.js — category definitions, official URLs, notifications, future runtime messaging
-- ttd-quickfill/storage/ — preferences and repository boundary
+- ttd-quickfill/storage/ — preferences and versioned shared booking records
 - ttd-quickfill/assets/icons/ — 16, 32, 48 and 128px PNGs
 - tests/ — dependency-free tests
 - TESTING.md — verification results
@@ -22,13 +22,18 @@ HTML5, CSS3, vanilla JavaScript ES modules, Manifest V3, Chrome Storage API, and
 3. Select the ttd-quickfill folder containing manifest.json.
 4. Click TTD QuickFill from the toolbar or Extensions menu.
 
-After editing, click Reload on its card in chrome://extensions/ and reopen the popup. Run node tests/preferences.mjs from the repository root using Node 24. Run node tests/smoke.mjs for an isolated Chrome test if supported. Set CHROME_PATH if Chrome is installed elsewhere.
+After editing, click Reload on its card in chrome://extensions/ and reopen the popup. Run node tests/preferences.mjs and node tests/booking.mjs from the repository root using Node 24. Run node tests/smoke.mjs for an isolated Chrome test if supported. Set CHROME_PATH if Chrome is installed elsewhere.
 
-## Phase 1 implemented
-Four booking categories and settings navigation, branded toolbar and popup icons, category dashboard, 0/6 pilgrim empty state, all seven General Details fields as disabled previews, official booking link, getting started, language and theme previews, version and privacy information, reference website, and clear data/add/QuickFill notices. Larger text, remember-category and preference reset are functional, with storage.local used exclusively for preferences. Only storage permission is requested. Runtime messaging is prepared but unused. No scripts are injected.
+## Phase 2 passenger management
+All four categories share one ordered list. Choose Add Pilgrim, enter the five required fields and Save. Edit or delete from a card. Delete requires confirmation. General Details has a separate Add or Edit action. Gothram is optional. Clear form resets unsaved inputs. Cancel discards changes. Settings → Clear all booking data removes profiles and general details after confirmation and retains preferences.
 
-## Roadmap and integration
-- Phase 2: separate local profile repository for up to six ordered pilgrims, CRUD, general details and input validation. Establish protection and key handling before retaining ID numbers.
+Only saved changes persist. chrome.storage.local holds the full identity numbers without encryption. Masking is for display only. Use synthetic data for testing. No extension backend, site permissions, or content scripts. QuickFill remains a Phase 4 notice.
+
+scripts/validation.js defines format checks and document choices. Ages 1–120 and alphanumeric passports of 4–20 characters are application assumptions. Aadhaar validation checks format only. Outside India, generic international phone and postal checks apply. No official acceptance or ID authenticity is verified.
+
+storage/storage.js uses stable UUIDs and Web Locks to serialize writes. The popup loads the latest snapshot on opening. Reopen other already-open views to see changes. Concurrent edits to the same record use the last saved values.
+
+## Roadmap
 - Phase 3: verify official forms and introduce category adapters, dynamic row detection, dropdown mapping and narrowly scoped content scripts. Request additional permissions only when necessary.
 - Phase 4: user-triggered QuickFill where permitted, guided paste, manual Type Assist and value verification. Route messages through explicitly registered extension components.
 - Phase 5: encryption, security review, reliability and error handling.

@@ -50,3 +50,24 @@ body:has(#status:not(:empty)){padding-bottom:60px}
 @media(max-width:340px){main{padding:10px}.actions,.form-grid{grid-template-columns:1fr}nav button{font-size:.85rem}}
 
 
+
+.person,.controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.person{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.person>div:last-child{display:grid;gap:5px}
+.person button,#reveal,.controls button{padding:8px}
+.danger{color:#ad1933}
+.wide{width:100%;margin:8px 0}
+button:disabled{opacity:.6;cursor:default}
+dl{display:grid;grid-template-columns:1fr 2fr;gap:6px;margin:0}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+dialog{width:380px;max-width:94vw;max-height:94vh;padding:16px;border:0;border-radius:14px;color:var(--ink);box-shadow:0 12px 50px #39112440}
+dialog::backdrop{background:#2b101c80}
+dialog form,.editor-fields{display:grid;gap:8px}
+.editor-fields label{display:grid;gap:3px;font-weight:600}
+.editor-fields input,.editor-fields select{width:100%;border:1px solid #cbbdc0;background:white;color:var(--ink);border-radius:7px;padding:7px;font-weight:400}
+.editor-fields [aria-invalid=true]{border-color:#dc3545}
+dialog small:empty,dialog [role=alert]:empty{display:none}
+.controls{position:sticky;bottom:0;background:white;padding:6px 0}
+.controls .primary{padding:9px 20px}
+#reveal{color:var(--primary);justify-self:start}
+#status{pointer-events:none}
