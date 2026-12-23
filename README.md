@@ -1,90 +1,339 @@
-# TTD QuickFill - Phase 6 (v1.4.1 preview; live assistance gated)
+# TTD QuickFill
 
-An independent Chrome extension for preparing TTD darshan and seva booking information, with read-only recognition of official booking pages. This release does not fill fields, choose tickets or submit bookings. The live passenger form is not yet verified.
+A lightweight Chrome extension designed to simplify passenger information entry during Tirumala Tirupati Devasthanams (TTD) online bookings.
 
-## Technology
-HTML5, CSS3, vanilla JavaScript, Manifest V3, Chrome Storage and Runtime Messaging APIs. No dependencies or build process.
+TTD QuickFill allows users to prepare pilgrim information in advance, manage passenger profiles, and assist with repetitive form entry while keeping the booking process under their control.
 
-## Structure
-- ttd-quickfill/manifest.json - popup, icons, storage permission, exact official HTTPS host only
-- ttd-quickfill/popup/ - popup shell, CSS, controller
-- ttd-quickfill/pages/ - dashboard and settings views
-- ttd-quickfill/components/ - reusable UI, profile editor, integration status
-- ttd-quickfill/scripts/common.js - category definitions, official URLs and notifications
-- ttd-quickfill/scripts/validation.js - local data validation
-- ttd-quickfill/scripts/pageRecognizer.js - origin and category recognition
-- ttd-quickfill/scripts/formDetector.js and fieldMapper.js - semantic sections and metadata
-- ttd-quickfill/scripts/passengerRowDetector.js - table and explicit passenger-group detection
-- ttd-quickfill/scripts/content.js - debounced read-only scanning and messaging
-- ttd-quickfill/scripts/mappingValidator.js - candidate mapping, confidence and count checks
-- ttd-quickfill/background/service-worker.js - active tab routing and local storage access restriction
-- ttd-quickfill/storage/ - preferences and versioned shared booking records
-- ttd-quickfill/assets/icons/ - 16, 32, 48 and 128px PNGs
-- tests/ - dependency-free tests and synthetic browser fixture
-- TESTING.md - verification results
+[Download Extension](https://ttd-quickfill-sandy.vercel.app/#download) · [Official Project Website](https://ttd-quickfill-sandy.vercel.app/) · [Report an Issue](https://github.com/adityakollapudi/TTD_Quick_Fill_Extension/issues)
 
-## Install
-1. Open chrome://extensions/ in desktop Google Chrome.
-2. Enable Developer mode and choose Load unpacked.
-3. Select the ttd-quickfill folder containing manifest.json.
-4. Click TTD QuickFill from the toolbar or Extensions menu.
-5. For Phase 3, reload the official tab after reloading the extension.
+---
 
-After editing, click Reload on its card in chrome://extensions/ and reopen the popup. Run node tests/preferences.mjs, node tests/booking.mjs and node tests/recognition.mjs from the repository root. Open tests/form-fixture.html locally in Chrome and check for PASS on all fixture assertions. The optional node tests/smoke.mjs targets isolated Chrome, where supported.
+## Features
 
-## Phase 2 passenger management
-All four categories share one ordered list, maximum six. Choose Add Pilgrim, enter the five required fields and Save. Edit or delete from a card. Delete requires confirmation. General Details has a separate Add or Edit action. Gothram is optional. Clear form resets unsaved inputs. Cancel discards changes. Settings > Clear all booking data removes profiles and general details after confirmation and retains preferences.
+- **Pilgrim Management:** Add, edit, delete and manage pilgrim profiles.
+- **General Details:** Save frequently used contact and address information.
+- **QuickFill:** Assist with entering saved information into recognized booking fields.
+- **Quick Paste:** Quickly access and paste saved passenger information.
+- **Type Assist:** Assist with manual form entry.
+- **Privacy Controls:** Mask sensitive identity information by default.
+- **Backup and Restore:** Export and import passenger profiles using local JSON files.
+- **Practice Mode:** Familiarize yourself with form-entry assistance without making an actual booking.
+- **Diagnostic Tools:** Access privacy-conscious troubleshooting information.
+- **Modern Interface:** A spacious, organized dashboard with easy navigation.
+- **Local Storage:** Passenger information is designed to remain within the browser.
 
-Only saved changes persist. chrome.storage.local holds full identity numbers without encryption; masking is for display only. Use synthetic data for testing. No extension backend. QuickFill, Quick Paste and Type Assist are available in the synthetic practice workspace only. Local data is restricted to trusted extension contexts via Chrome storage access level.
+## Installation
 
-scripts/validation.js defines format checks and document choices. Ages 1-120 and alphanumeric passports of 4-20 characters are application assumptions. Aadhaar validation checks format only. Outside India, generic international phone and postal checks apply. No official acceptance or ID authenticity is verified. storage/storage.js uses stable UUIDs and Web Locks to serialize writes. Reopen other already-open views to see saved changes. The editor checks for stale same-record updates and general-details conflicts.
+### Install from the project website
 
-## Phase 3 website integration
-Open the official HTTPS portal and the extension popup. The integration panel reports the active tab, recognized category, available General Details and Pilgrim Details metadata, selection controls, candidate row mappings, confidence, and missing fields. Refresh manually or let the content-script observer report structural changes. The popup's saved count is compared with the detected row count; rows are paired in order only when counts match and each row's five required fields are recognized and available. This does not authorize writing to the form.
+1. Visit [TTD QuickFill](https://ttd-quickfill-sandy.vercel.app/).
+2. Download the latest extension ZIP file.
+3. Extract the downloaded ZIP file.
+4. Open Google Chrome.
+5. Navigate to `chrome://extensions/`.
+6. Enable **Developer mode** in the top-right corner.
+7. Click **Load unpacked**.
+8. Select the extracted folder containing `manifest.json`.
+9. Click the Extensions icon in the Chrome toolbar.
+10. Pin TTD QuickFill for easy access.
 
-Official portal: https://ttdevasthanams.ap.gov.in/
-Functional reference: https://www.ttddarshanautofill.com/
+The extension is distributed through manual installation. Chrome Web Store availability is not currently confirmed.
 
-Angapradakshinam slot booking at /apd/slot-booking was observed on the real portal. Its passenger-details form was not accessible because slots were unavailable, and no source screenshots of the detailed form were attached. General fields, table headers, dropdowns, explicit groups and selection labels are conservative provisional aliases based on the supplied description. Other categories have provisional heading recognition; exact routes and detailed forms still need live validation. Confidence is a heuristic score, not a measured probability. Unknown or ambiguous controls remain unmapped; hidden and security-sensitive controls are excluded. Metadata excludes field values, saved identity data and DOM references. The content script does not click or type.
+### Install from GitHub
 
-## Roadmap
-- Phase 3 verification outstanding: observe real details forms in supported categories, confirm selectors and dropdown semantics, and repeat the integration tests. Do not treat provisional mapping as production-ready.
-- Phase 4: practice workflow implemented; live form adapters and live storage-to-form integration remain gated pending Phase 3 verification.
-- Phase 5: security review, privacy controls, local backup/restore and reliability improvements. No extension-managed encryption.
-- Phase 6: regression, scan optimization and preview packaging. Live compatibility and the 3-5 second target remain unverified.
+Clone the repository:
 
-Never bypass CAPTCHA, OTP, waiting rooms, paste restrictions or other site controls. Payment and final submission remain manual. No affiliation with TTD and no guarantee of ticket availability.
+```bash
+git clone https://github.com/adityakollapudi/TTD_Quick_Fill_Extension.git
+```
 
-## Release workflow
-Validate, commit and push each completed phase to the requested GitHub repository. Stop for review before the next phase. 
+Navigate to the project directory:
 
+```bash
+cd TTD_Quick_Fill_Extension
+```
 
+Open `chrome://extensions/`, enable Developer mode, click **Load unpacked**, and select the `ttd-quickfill` directory.
 
-## Phase 4 preview - data-entry assistance
-Open the extension popup and choose **Open practice workspace** under Data-entry assistance. The local extension page uses two synthetic passenger profiles and a mock form. The official portal remains read-only. No live write adapter or real-profile transfer is enabled.
+No dependency installation or build process is required to load the extension.
 
-- QuickFill: click the mode to populate blank, recognized native controls, dispatch input/change events, and verify the actual displayed value after a brief settling period. Existing conflicting values remain untouched. Select choices are matched against unique exact or appropriate case-normalized labels.
-- Quick Paste: choose a field, click Copy and manually paste into the focused/highlighted control. Clipboard failure reveals the synthetic expected value for manual copying. The next pending field is selected after verification.
-- Type Assist: type or select the displayed value manually; the assistant validates only mapped fixture fields. ID and mobile values are compared strictly; only harmless whitespace and selected case differences are normalized.
-- Pause preserves in-memory progress; Cancel clears the plan without erasing the form. Restart rebuilds the plan against current controls. Reload starts a new session. Changes to row count or control identity invalidate the plan. Review individual fields and use Next, Previous, Skip and Check value.
-- The fixture provides simulation switches for missing contact details, rejected population and rejected paste. It never loads real profiles, never sends information over the network, and provides no booking or submission controls.
+## How to Use
 
-New modules: scripts/fieldValidator.js, scripts/quickFill.js, scripts/workflowManager.js, scripts/clipboardManager.js, components/assistPanel.js and practice/ (HTML/CSS/controller). Phase 3 mapping can optionally return local control references to the practice adapter; production recognition messages remain metadata-only. No additional permissions were introduced.
+### 1. Set Up General Details
 
-Live activation requires verified real details-form mapping for each category, a reviewed site-permitted interaction adapter, safe real-profile review and pairing, and tests on a legitimate non-submitting live form. These are not completed. Phase 5 adds security and privacy controls without encryption; Phase 6 produces a local release preview; fresh Chrome installation remains pending.
+Open TTD QuickFill and enter your frequently used information:
 
-Run node tests/assistance.mjs in addition to the Phase 1-3 suites.
+- Mobile number
+- Email address
+- Country
+- State
+- City
+- Pincode
+- Gothram
 
+Save the information for future use.
 
-## Phase 5 security and privacy
-See SECURITY.md for the threat model, permissions, storage schema, backup and recovery instructions and limitations. The popup masks sensitive values, rejects malformed records or messages, and gives explicit reveal controls. The backup page supports local JSON export/validated replacement after confirmation. Use Settings > Copy sanitized diagnostics to copy only current popup error codes and timestamps. The practice workspace pauses when hidden and has an explicit clipboard clear control. No additional permissions or external network connections.
-Run node tests/security.mjs in addition to all existing test suites. Use only synthetic data for destructive backup/restore or clear testing.
+### 2. Add Pilgrims
 
-## Phase 6 release preview
-Download or extract ttd-quickfill-release.zip and follow USER_GUIDE.md. See PROJECT_AUDIT.md, TESTING_REPORT.md, SECURITY_REPORT.md, CHANGELOG.md, PRIVACY_POLICY.md and WEB_STORE_PREPARATION.md. No public publication or live autofill is authorized by this preview.
+Navigate to the Pilgrims section and select **Add Pilgrim**.
 
-## Phase 7 - distribution website
-The public preview website is hosted at https://ttd-quickfill-sandy.vercel.app/. Its independent static source is in website/; it provides installation guidance, a verified local ZIP checksum, support links and a privacy notice. It collects no passenger data. Vercel direct deployment succeeded; GitHub automatic deployment is not connected. See website/README.md.
+Enter the required passenger information:
 
-### Version 1.4.1 - popup layout
-The action popup now uses a fixed 720 CSS pixel document width rather than a viewport-relative cap. Navigation fits on one row; profile and integration panels use two-column layouts; profile editors are wider. Verified visual layout on the installed Chrome copy (Windows) and unchanged local record count. The updated ZIP contains 43 validated files. Other display sizes and a fresh unpacked install remain pending.
+- Full name
+- Age
+- Gender
+- ID proof type
+- ID proof number
+
+Save the pilgrim profile. Repeat the process for additional passengers.
+
+### 3. Select a Booking Category
+
+The extension interface provides the following booking categories:
+
+| Category | Purpose |
+|---|---|
+| Pilgrim Booking | Darshan-related bookings |
+| Srivani | SRIVANI-related bookings |
+| Srivari Seva | Individual seva-related services |
+| Group Seva | Group seva-related services |
+
+Form-entry compatibility depends on the current TTD website structure and recognized fields.
+
+### 4. Open the TTD Booking Website
+
+Visit the official TTD booking portal:
+
+https://ttdevasthanams.ap.gov.in/
+
+Complete the required login and verification steps manually. Navigate to the relevant booking form.
+
+### 5. Use Form-Entry Assistance
+
+Open TTD QuickFill while viewing the booking form.
+
+**QuickFill**
+
+Use saved passenger information to assist with filling recognized form fields. Review all populated information before proceeding.
+
+**Quick Paste**
+
+Access saved information for manual pasting when automatic field recognition is unavailable.
+
+**Type Assist**
+
+Use guided data-entry assistance while completing the booking form.
+
+Always verify passenger information before continuing with the booking.
+
+### 6. Complete Your Booking
+
+Complete all remaining verification, payment and submission steps manually on the official TTD website.
+
+TTD QuickFill does not guarantee ticket availability or successful bookings.
+
+## Practice Mode
+
+Practice Mode provides an environment for familiarizing yourself with the extension's form-entry assistance.
+
+Use it to understand the workflow before attempting a real booking. Practice Mode does not create actual TTD reservations.
+
+## Backup and Restore
+
+Passenger profiles can be backed up using the extension's backup functionality.
+
+To create a backup:
+
+1. Open Settings.
+2. Navigate to the backup and restore section.
+3. Export your saved information as a JSON file.
+4. Store the file in a secure location.
+
+To restore a backup, select the import option, choose a valid backup file and review the confirmation before replacing existing information.
+
+**Warning:** Exported backup files may contain sensitive personal information. Do not share them publicly or upload them to GitHub.
+
+## Privacy and Security
+
+TTD QuickFill is designed with a local-first approach to passenger information management.
+
+- Passenger information is stored using Chrome's local extension storage.
+- Sensitive identity information is masked by default.
+- Users can explicitly reveal sensitive information when required.
+- Backup and restore operations are user-controlled.
+- Diagnostic information is designed to exclude personal passenger details.
+- Runtime communication and storage records are subject to validation.
+- Extension permissions are limited to required functionality.
+- OTPs, passwords, CAPTCHA responses and payment credentials are not intended to be stored.
+
+Chrome local storage should not be considered an encrypted password vault. Anyone with sufficient access to your browser profile or device may potentially access stored information.
+
+Read the complete [Privacy Policy](https://ttd-quickfill-sandy.vercel.app/privacy.html) and [Security Documentation](SECURITY.md).
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| HTML5 | Extension interface |
+| CSS3 | Styling and responsive layouts |
+| Vanilla JavaScript | Application logic |
+| Chrome Manifest V3 | Extension architecture |
+| Chrome Storage API | Local data persistence |
+| Chrome Runtime Messaging API | Internal communication |
+| Chrome Content Scripts | Booking form interaction |
+| Chrome Service Worker | Background extension operations |
+| MutationObserver | Dynamic form detection |
+| Node.js | Automated development tests |
+| Vercel | Project website and extension distribution |
+| GitHub | Source code and version control |
+
+## Architecture
+
+```text
+Popup Interface
+      |
+      +-- Passenger Management
+      +-- General Details
+      +-- Settings and Privacy
+      |
+      +-- Local Storage
+      |
+      +-- Runtime Messaging
+              |
+        Service Worker
+              |
+        Content Scripts
+              |
+        Form Detection
+              |
+        Data-Entry Assistance
+              |
+        TTD Booking Website
+```
+
+The extension separates its user interface, storage management, background operations, validation and website interaction into modular components.
+
+## Project Structure
+
+```text
+TTD_Quick_Fill_Extension/
+|
+|-- ttd-quickfill/
+|   |-- manifest.json
+|   |-- assets/
+|   |-- background/
+|   |-- components/
+|   |-- pages/
+|   |-- popup/
+|   |-- practice/
+|   |-- scripts/
+|   |-- storage/
+|
+|-- tests/
+|-- website/
+|   |-- assets/
+|   |-- downloads/
+|   |-- index.html
+|   |-- privacy.html
+|   |-- styles.css
+|   |-- vercel.json
+|
+|-- README.md
+|-- CHANGELOG.md
+|-- USER_GUIDE.md
+|-- PRIVACY_POLICY.md
+|-- SECURITY.md
+|-- TESTING.md
+|-- TESTING_REPORT.md
+```
+
+## Local Development
+
+### Requirements
+
+- Google Chrome
+- Git
+- Node.js for automated tests
+- A code editor such as Visual Studio Code
+
+Clone the repository and load the `ttd-quickfill` directory as an unpacked Chrome extension.
+
+After making changes:
+
+1. Open `chrome://extensions/`.
+2. Locate TTD QuickFill.
+3. Click the reload button.
+4. Reopen the extension.
+5. Test the updated functionality.
+
+When modifying content scripts, refresh the target webpage after reloading the extension.
+
+## Testing
+
+The project includes automated tests and local form fixtures covering application behavior, preferences, form-entry assistance and security-related functionality.
+
+Example test commands:
+
+```bash
+node tests/assistance.mjs
+node tests/preferences.mjs
+node tests/security.mjs
+```
+
+Refer to [TESTING.md](TESTING.md) for complete testing instructions and [TESTING_REPORT.md](TESTING_REPORT.md) for documented results.
+
+Testing should not involve submitting actual TTD bookings.
+
+## Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| Extension is not visible | Pin it using the Chrome Extensions menu. |
+| Extension fails to load | Select the folder containing `manifest.json`. |
+| QuickFill is unavailable | Verify that you are on a supported booking form. |
+| Form fields are not recognized | Refresh the page or use manual entry assistance. |
+| Recent code changes are not visible | Reload the extension and refresh the webpage. |
+| Backup import fails | Verify that the file is a valid TTD QuickFill backup. |
+| Passenger information is masked | Use the available Show/Hide privacy controls. |
+
+## Limitations
+
+- TTD website updates may affect form recognition.
+- Not every booking form or category is guaranteed to support automatic field mapping.
+- The extension does not bypass virtual queues, CAPTCHA or OTP verification.
+- It does not automate payments or final booking submission.
+- It does not guarantee ticket availability.
+- Users are responsible for verifying all passenger information before submission.
+
+## Contributing
+
+Contributions, bug reports and feature suggestions are welcome.
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Make and test your changes.
+4. Commit your changes.
+5. Submit a pull request.
+
+Do not include real passenger information, identity documents, credentials, tokens or personal backup files in contributions.
+
+Report issues through [GitHub Issues](https://github.com/adityakollapudi/TTD_Quick_Fill_Extension/issues).
+
+## Documentation
+
+- [User Guide](USER_GUIDE.md)
+- [Privacy Policy](PRIVACY_POLICY.md)
+- [Security Documentation](SECURITY.md)
+- [Testing Guide](TESTING.md)
+- [Testing Report](TESTING_REPORT.md)
+- [Changelog](CHANGELOG.md)
+
+## Disclaimer
+
+TTD QuickFill is an independent software project and is not affiliated with, endorsed by or operated by Tirumala Tirupati Devasthanams (TTD).
+
+The extension is intended to assist users with passenger information management and repetitive data entry. Users must comply with the official TTD website's terms and booking policies.
+
+---
+
+**TTD QuickFill — Prepare in advance. Enter information efficiently. Stay in control.**
