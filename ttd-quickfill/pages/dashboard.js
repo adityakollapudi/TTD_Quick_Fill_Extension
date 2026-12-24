@@ -12,7 +12,7 @@ export function dashboard(category,{pilgrims=[],generalDetails=null}={}){
   <div class="profiles-grid">${card('Pilgrims',list+`<button class="secondary wide" data-action="add" ${full?'disabled':''}>+ Add Pilgrim</button>`,`<span class="count">${pilgrims.length}/6</span>`)}
   ${card('General Details','<dl>'+details+'</dl><button class="secondary wide" data-action="reveal-general">Show contact details</button>',`<button class="secondary" data-action="general">${generalDetails?'Edit':'Add details'}</button>`)}
   </div><div id="integration-panel"></div>
-  ${card('Getting started','<p>Save details, open the official booking page, inspect the detected fields and review your information. Continue booking manually. Try the assistance modes with synthetic data in the practice workspace; live interaction is not enabled.</p>')}`;
+  ${card('Getting started','<p>Save details, open the official Special Entry Darshan details form, select the saved pilgrim for each row and use QuickFill. Review every field and continue manually. Other categories remain read-only.</p>')}`;
 }
 function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e;}
 function button(action,label){const e=node('button',label);e.type='button';e.dataset.action=action;return e;}

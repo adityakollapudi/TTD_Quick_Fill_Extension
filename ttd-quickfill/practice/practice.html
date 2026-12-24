@@ -1,17 +1,28 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TTD QuickFill | Practice workspace</title><link rel="stylesheet" href="practice.css"></head>
-<body><header><div class="brand"><img src="../assets/icons/icon48.png" alt="" width="40" height="40"><div><strong>TTD QuickFill</strong><small>Practice workspace</small></div></div><span class="badge">Synthetic data only</span></header>
-<main><section class="intro"><h1>Practice data-entry assistance</h1><p>Try all three modes on a local mock form. No real profiles, tickets, or booking actions are involved.</p></section>
+<title>TTD QuickFill | Local Testing Lab</title><link rel="stylesheet" href="practice.css"></head>
+<body><header><div class="brand"><img src="../assets/icons/icon48.png" alt="" width="40" height="40"><div><strong>TTD QuickFill</strong><small>Local Testing Lab</small></div></div><span class="badge">Synthetic data only</span></header>
+<main><section class="intro"><h1>Local Testing Lab</h1><p>Test the actual assistance engine on synthetic booking forms. No real profiles, tickets, network requests or booking actions are involved.</p></section>
+<section class="panel setup" aria-label="Test configuration">
+<div class="setuphead"><div><h2>Configure your test</h2><p>Choose a layout and edge case, then launch a clean fixture.</p></div><button id="loadFixture" class="primary">Load scenario</button></div>
+<div class="config-grid">
+<label>Booking category <select id="category"><option>Angapradakshinam</option><option>Special Entry Darshan</option><option>Srivani Trust Darshan</option><option>Srivari Seva</option><option>Group Seva</option><option>Arjitha Seva</option><option>Senior Citizen Darshan</option></select></label>
+<label>Synthetic profiles <select id="profileCount"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label>Form rows <select id="rowCount"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label>Form layout <select id="layout"><option value="cards">Passenger cards</option><option value="table">Passenger table</option></select></label>
+<label>Scenario <select id="scenario"><option value="normal">Normal form</option><option value="delayed">Delayed form loading</option><option value="duplicate">Ambiguous city fields</option><option value="disabled">Disabled ID field</option><option value="prefilled">Existing incorrect name</option><option value="unlabeled">Unrecognized ID field</option><option value="missing">Missing contact details</option><option value="reject">Reject direct population</option><option value="noPaste">Reject manual paste</option></select></label>
+</div><p id="fixtureStatus" role="status"></p></section>
+<section class="metrics" aria-label="Test results"><div class="metric"><small>Matching fields</small><strong id="metricMatch">0 / 0</strong></div><div class="metric"><small>Completion</small><strong id="metricAccuracy">0%</strong></div><div class="metric"><small>Unresolved / missing</small><strong id="metricBlocked">0</strong></div><div class="metric"><small>Elapsed active run</small><strong id="metricTime">0.0 s</strong></div></section>
 <div class="layout"><aside class="panel" aria-label="Assistance controls">
 <h2>Choose a mode</h2><p id="readiness" role="status"></p>
-<div class="modes"><button data-mode="quickfill">QuickFill</button><button data-mode="quickpaste">Quick Paste</button><button data-mode="typeassist">Type Assist</button></div>
+<div class="modes"><button data-mode="quickfill">QuickFill</button><button data-mode="quickpaste">Quick Paste</button><button data-mode="typeassist">Type Assist</button><button id="manual">Time manual entry</button></div>
 <div id="progress"></div><div id="current"></div>
 <div class="controls"><button id="copy">Copy</button><button id="clearClipboard">Clear clipboard</button><button id="reveal">Show value</button><button id="focus">Focus field</button><button id="check">Check value</button></div>
 <div class="controls"><button id="prev">Previous</button><button id="next">Next</button><button id="skip">Skip</button><button id="pause">Pause</button><button id="restart">Restart</button><button id="cancel">Cancel</button></div>
 <p id="message" role="status"></p><div id="review"></div>
-</aside><article class="panel mock"><div class="mockhead"><div><span class="badge">Local fixture</span><h2>Angapradakshinam</h2></div><label>Form rows <select id="rowCount"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label></div>
-<p>Two synthetic passenger profiles are loaded. Changing the number of rows invalidates the current mapping.</p>
-<div id="mockForm"></div><div class="testopts"><label><input id="reject" type="checkbox"> Simulate rejected direct population</label><label><input id="noPaste" type="checkbox"> Simulate field that rejects paste</label><label><input id="missing" type="checkbox"> Simulate missing contact details</label><button id="clear">Clear mock inputs</button></div>
+</aside><article class="panel mock"><div class="mockhead"><div><span class="badge">Local synthetic fixture</span><h2 id="fixtureTitle">Angapradakshinam</h2></div><button id="mutate">Replace form rows</button></div>
+<p id="fixtureNote">Loading fixture...</p>
+<details class="reference"><summary>Synthetic reference data (for manual entry)</summary><pre id="sampleData"></pre></details>
+<div id="mockForm"></div><div class="testopts"><label><input id="reject" type="checkbox"> Simulate rejected direct population</label><label><input id="noPaste" type="checkbox"> Simulate field that rejects paste</label><label><input id="missing" type="checkbox"> Simulate missing contact details</label><button id="clear">Reset fixture</button></div>
 </article></div></main>
 <script src="../scripts/pageRecognizer.js"></script><script src="../scripts/fieldMapper.js"></script><script src="../scripts/passengerRowDetector.js"></script><script src="../scripts/formDetector.js"></script><script type="module" src="practice.js"></script></body></html>

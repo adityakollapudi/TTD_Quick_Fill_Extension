@@ -1,9 +1,12 @@
-const generalKeys=['mobileNumber','email','country','state','city','pincode'];
+const defaultGeneralKeys=['mobileNumber','email','country','state','city','pincode'];
 const rowKeys=['name','age','gender','idProofType','idProofNumber'];
 
 export function validateMapping(report,booking) {
   const rows=Array.isArray(report?.rows)?report.rows:[];
   const general=Array.isArray(report?.general)?report.general:[];
+  // The observed Special Entry Darshan details form has no mobile-number input.
+  // A detected or ambiguous mobile input must still be reviewed if it exists.
+  const generalKeys=report?.id==='special'&&!general.some(x=>x.property==='mobileNumber'&&(x.confidence||x.reason==='Ambiguous controls'))?defaultGeneralKeys.filter(x=>x!=='mobileNumber'):defaultGeneralKeys;
   const saved=booking?.pilgrims?.length||0;
   const usable=x=>x.confidence>=80&&x.available===true;
   const completeFields=(fields,keys)=>keys.every(key=>{

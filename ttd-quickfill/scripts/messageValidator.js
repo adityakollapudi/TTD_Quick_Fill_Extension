@@ -4,6 +4,7 @@
   const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
   const exact=(x,keys)=>plain(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
   function origin(url){try{return new URL(url).origin===official;}catch{return false;}}
+  function sed(url){try{const u=new URL(url);return u.origin===official&&u.pathname==='/pilgrim-details'&&['from','flow','flowIdentifier'].every(k=>u.searchParams.getAll(k).length===1&&u.searchParams.get(k)==='sed');}catch{return false;}}
   const request=(message,type)=>exact(message,['type'])&&message.type===type;
   const popup=(sender,id,url)=>sender?.id===id&&sender.url===url;
   const content=(sender,id)=>sender?.id===id&&sender.frameId===0&&Number.isInteger(sender.tab?.id)&&origin(sender.url);
@@ -38,5 +39,21 @@
     if(!g||!s||rows.some(r=>!r))return null;
     return {...value,general:g,rows,selection:s};
   }
-  globalThis.TTDMessages=Object.freeze({origin,request,popup,content,worker,report});
+  const sedGeneral=['email','city','state','country','pincode'];
+  const sedPilgrim=['name','age','gender','idProofType','idProofNumber'];
+  // Extension messaging / scripting may serialize object keys in a different
+  // order. Preserve row order but compare validated metadata by key, not insertion order.
+  const canonical=x=>Array.isArray(x)?x.map(canonical):plain(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+  const sameReport=(a,b)=>{const first=report(a),second=report(b);return !!first&&!!second&&JSON.stringify(canonical(first))===JSON.stringify(canonical(second));};
+  const text=x=>typeof x==='string'&&x.trim().length>0&&x.length<=150&&!/[\u0000-\u001f\u007f]/.test(x);
+  function sedFill(message){
+    if(!exact(message,['type','mapping','general','pilgrims'])||message.type!=='ttd:sed-fill')return false;
+    const mapped=report(message.mapping),g=message.general,p=message.pilgrims;
+    if(!mapped||mapped.id!=='special'||!mapped.verifiedRoute||mapped.status!=='form'||!Array.isArray(p)||!p.length||p.length>6||p.length!==mapped.rows.length)return false;
+    if(mapped.rows.some(row=>row.some(x=>x.reason==='Ambiguous controls')||!['name','age','idProofNumber'].every(key=>row.some(x=>x.property===key&&x.confidence>=80))))return false;
+    if(!exact(g,sedGeneral)||!sedGeneral.every(k=>text(g[k])))return false;
+    if(!p.every(x=>exact(x,sedPilgrim)&&sedPilgrim.every(k=>k==='age'?Number.isInteger(x.age)&&x.age>=1&&x.age<=120:text(x[k]))&&['Male','Female','Other'].includes(x.gender)&&['Passport','Aadhaar Card'].includes(x.idProofType)))return false;
+    return new Set(p.map(x=>x.idProofType+':'+x.idProofNumber.replace(/\s/g,'').toUpperCase())).size===p.length;
+  }
+  globalThis.TTDMessages=Object.freeze({origin,sed,sedFill,request,popup,content,worker,report,sameReport});
 })();

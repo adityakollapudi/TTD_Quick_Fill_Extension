@@ -1,4 +1,7 @@
 /TTD-QuickFill.bundle
 /ttd-quickfill-release.zip
-/TTD-QuickFill.bundle
-/ttd-quickfill-release.zip
+/.local-testing/
+/tests/local-site/
+/tests/local-server.mjs
+/tests/local-protocol.mjs
+/tests/lab.mjs

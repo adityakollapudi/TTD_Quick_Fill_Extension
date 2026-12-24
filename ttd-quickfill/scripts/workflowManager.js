@@ -20,7 +20,8 @@ export function buildPlan(snapshot,booking){
       entries.push({property,label:field?.label??property,row,expected,element:field?.element,status});
     }
   }
-  add(snapshot.general,generalKeys,booking.generalDetails,0);
+  const keys=snapshot.categoryId==='special'?generalKeys.filter(key=>!['mobileNumber','gothram'].includes(key)||snapshot.general.some(f=>f.property===key&&(f.confidence||f.reason==='Ambiguous controls'))):generalKeys;
+  add(snapshot.general,keys,booking.generalDetails,0);
   snapshot.rows.forEach((fields,i)=>add(fields,rowKeys,profiles[i],i+1));
   return entries;
 }
@@ -41,7 +42,7 @@ export class Workflow {
     if(!this.snapshot)return false;
     try{
       const next=this.adapter.scan();
-      const flatten=s=>JSON.stringify([s.scope,s.verified,s.structure,s.rows.length]);
+      const flatten=s=>JSON.stringify([s.scope,s.verified,s.structure,s.categoryId,s.rows.length]);
       if(flatten(next)!==flatten(this.snapshot))return false;
       const refs=s=>[...s.general,...s.rows.flat()].map(f=>[f.property,f.element,f.available,f.confidence]);
       const a=refs(next),b=refs(this.snapshot);

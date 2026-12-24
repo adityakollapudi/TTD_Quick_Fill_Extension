@@ -57,6 +57,10 @@ Open `chrome://extensions/`, enable Developer mode, click **Load unpacked**, and
 
 No dependency installation or build process is required to load the extension.
 
+## Special Entry Darshan (v1.4.11)
+
+Version 1.4.11 supports user-triggered data entry on the official Special Entry Darshan pilgrim-details page. Select the saved pilgrim for each recognized row, then click QuickFill. On the TTD page, select the matching Gender and Photo ID Proof manually if required, then click **Fill selected details**. Existing conflicting identity values pause the whole pilgrim row; choose the matching profile or correct the form before retrying. Review all fields and validation messages before continuing manually. Other booking categories are read-only; Quick Paste and Type Assist are available in the built-in synthetic practice workspace only. The maintainer reported successful live use; automated regression tests also passed.
+
 ## How to Use
 
 ### 1. Set Up General Details
@@ -114,15 +118,15 @@ Open TTD QuickFill while viewing the booking form.
 
 **QuickFill**
 
-Use saved passenger information to assist with filling recognized form fields. Review all populated information before proceeding.
+On Special Entry Darshan, assign a saved profile to each form row. Click QuickFill, select matching Gender and Photo ID Proof manually if needed, then click Fill selected details on the page. Review all populated information before proceeding.
 
 **Quick Paste**
 
-Access saved information for manual pasting when automatic field recognition is unavailable.
+Available with synthetic values in the built-in practice workspace, not on the live booking form.
 
 **Type Assist**
 
-Use guided data-entry assistance while completing the booking form.
+Available in synthetic practice only; live fields that cannot be filled must be entered manually.
 
 Always verify passenger information before continuing with the booking.
 

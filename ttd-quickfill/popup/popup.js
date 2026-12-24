@@ -1,5 +1,5 @@
 import '../scripts/messageValidator.js';
-import {assistPanel} from '../components/assistPanel.js';
+import {assistPanel,canSedFill} from '../components/assistPanel.js';
 import {integrationStatus} from '../components/integrationStatus.js';
 import {openEditor} from '../components/editor.js';
 import {getAllBookingData,restrictStorage} from '../storage/storage.js';
@@ -13,13 +13,13 @@ import {diagnostic,diagnosticReport} from '../scripts/diagnosticLogger.js';
 import {copyValue} from '../scripts/clipboardManager.js';
 const messages=globalThis.TTDMessages;
 let report,scanSequence=0,scanTimer,scanRunning=false,scanQueued=false,booking,state={...defaults},active=defaults.category,busy=true,protectedStorage=false,loadFailed=false;
-const revealed=new Set();let generalRevealed=false;
+const revealed=new Set();let generalRevealed=false,sedResult="";
 const view=document.querySelector('#view');
 function hideDetails(){revealed.clear();generalRevealed=false;}
 function renderData(){if(active!=='settings'&&booking)populateDashboard(view,booking,revealed,generalRevealed);}
 function renderIntegration(){
   const target=document.querySelector('#integration-panel');
-  if(target)target.innerHTML=integrationStatus(report,booking)+assistPanel(report,booking);
+  if(target){target.innerHTML=integrationStatus(report,booking)+assistPanel(report,booking);target.querySelector("#sed-result").textContent=sedResult;}
 }
 async function refreshIntegration(){
   if(document.hidden)return;
@@ -31,6 +31,7 @@ async function refreshIntegration(){
     const raw=await chrome.runtime.sendMessage({type:'ttd:status'});
     next=messages.report(raw);
     if(!next&&raw?.status==='outside'&&raw.website===false)next={website:false,status:'outside'};
+    if(!next&&['access-denied','attach-failed','scan-error','unsupported-metadata','storage-unavailable','changed'].includes(raw?.status))next={status:raw.status};
     if(!next){next={status:'unavailable'};diagnostic('SCAN_UNAVAILABLE');}
   }catch{next={status:'unavailable'};diagnostic('SCAN_UNAVAILABLE');}
   if(seq===scanSequence){
@@ -76,7 +77,26 @@ document.addEventListener('click',async event=>{
   }else if(action==='language'){hideDetails();active='settings';render();notify('English is the only language currently.');}
   else if(action==='retry')await load();
   else if(action==='scan')await refreshIntegration();
+  else if(action==='choice-check'){
+    busy=true;button.disabled=true;
+    try{const reply=await chrome.runtime.sendMessage({type:'ttd:choice-check'});if(reply?.status==='prepared'){window.close();return;}sedResult='Dropdown check unavailable.';}
+    catch{sedResult='Dropdown check unavailable.';}
+    finally{busy=false;button.disabled=false;const el=document.querySelector('#sed-result');if(el)el.textContent=sedResult;}
+  }
   else if(action==='quickfill')document.querySelector('#assist-panel')?.scrollIntoView({behavior:'smooth'});
+  else if(action==='sed-fill'){
+    if(!protectedStorage||!canSedFill(report,booking))return;
+    const mapping=structuredClone(report),selection=[...document.querySelectorAll('[data-sed-row]')].map(e=>e.value);
+    const result=text=>{sedResult=text;const el=document.querySelector('#sed-result');if(el)el.textContent=text;};
+    if(selection.length!==mapping.rows.length||selection.some(x=>x===''||!Number.isInteger(Number(x))||!booking.pilgrims[Number(x)])||new Set(selection).size!==selection.length){result('Choose a different saved pilgrim for every form row.');return;}
+    const pick=(record,keys)=>Object.fromEntries(keys.map(k=>[k,record[k]]));
+    const payload={type:'ttd:sed-fill',mapping,general:pick(booking.generalDetails,['email','city','state','country','pincode']),pilgrims:selection.map(i=>pick(booking.pilgrims[Number(i)],['name','age','gender','idProofType','idProofNumber']))};
+    if(!messages.sedFill(payload)){result('Details or mapping are invalid. Refresh and review.');return;}
+    busy=true;button.disabled=true;result('Filling selected details. Keep this tab open.');
+    try{const reply=await chrome.runtime.sendMessage(payload);if(reply?.status==='prepared'){window.close();return;}result(reply?.status==='changed'?'Form changed. Refresh and review before retrying.':'Could not prepare QuickFill. Refresh the official form and verify all fields.');}
+    catch{result('Could not connect to the official form. Reload the tab and extension.');}
+    finally{busy=false;button.disabled=false;await refreshIntegration();}
+  }
   else if(action==='reveal-general'){generalRevealed=!generalRevealed;renderData();}
   else if(action==='reveal-pilgrim'){
     const id=button.closest('[data-id]')?.dataset.id;

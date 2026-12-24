@@ -1,6 +1,6 @@
 # Phase 5 security, privacy and reliability audit (v1.3.0)
 
-This is a source and functional audit, not a penetration test or security certification. Live form writing remains disabled.
+This is a source and functional audit, not a penetration test or security certification. Live form writing is limited to an explicit user action on the exact Special Entry Darshan details route with a complete runtime mapping; native controls only, no automatic submission.
 
 ## Initial findings and changes
 
@@ -10,7 +10,7 @@ This is a source and functional audit, not a penetration test or security certif
 | Storage validation only checked array/version | Strict version-1 shape, bounded fields, IDs, timestamps, record/duplicate checks; unknown versions rejected without rewriting | Format checks do not verify identities or TTD eligibility |
 | Silent ID normalization | Preserve typed ID and mobile strings, normalize only for duplicate comparison and format checks | Older saved values previously normalized cannot be reconstructed |
 | Stale editor or restore writes | Serialized Web Locks; editor checks updatedAt/general snapshot; restore compares raw snapshot before atomic replacement | Concurrent open views must be reopened to refresh; same-millisecond timestamp is possible |
-| Untrusted runtime messages | Exact allowed types and payload keys; extension sender and top frame/origin checks; response metadata allowlist and bounded rows; active tab rechecked | Compromised extension/browser or official page can still report misleading metadata; it cannot invoke a live fill |
+| Untrusted runtime messages | Exact allowed types and payload keys; extension sender and top frame/origin checks; response metadata allowlist and bounded rows; active tab rechecked | Compromised extension/browser or official page can still report misleading metadata; only the trusted extension popup may request a live fill; the content script rechecks route, structure and fields |
 | Untrusted text in rendering | Personal values inserted with textContent; page report fields restricted to static allowlists and escaped before rendering; static templates only | No independent XSS penetration testing |
 | Excessive observer scope | Scope rich attribute monitoring to detected sections and heading ancestry; discovery uses child/text changes in main/body when form sections absent; 250 ms debounce; pagehide disconnect | Discovery can observe busy pages; refresh manually after route changes not caught |
 | Workflow generation races | Check generation before applying async field status; invalidation discards references; pause on hidden page; guarded clipboard actions; explicit clear clipboard | Clipboard is OS-managed and can persist in clipboard history. No automatic erasure of other clipboard contents |
@@ -21,12 +21,13 @@ This is a source and functional audit, not a penetration test or security certif
 | Manifest entry | Purpose |
 | --- | --- |
 | storage | Persist booking and UI preferences locally |
-| https://ttdevasthanams.ap.gov.in/* (host permission and content-script match) | Inspect only official origin, query permitted active-tab URL and exchange read-only metadata |
+| scripting | Reattach packaged scripts in the extension isolated world and scan or perform an explicitly requested SED fill, only on the existing official host permission and top document |
+| https://ttdevasthanams.ap.gov.in/* (host permission and content-script match) | Inspect only official origin, query permitted active-tab URL and exchange read-only metadata and explicitly selected SED field values only after user action |
 | Service worker | Validate messages and route active-tab scans; request trusted-context storage access |
 | Minimum Chrome 102 | StorageArea.setAccessLevel support |
 | CSP | Packaged script only, no objects, no base override, no extension-page network connections |
 
-No tabs, activeTab, scripting, cookies, history, clipboard, downloads, all-host, external messaging, or web-accessible-resource permissions. Clipboard writes require explicit user actions; local download uses a Blob link. No third-party scripts or dependencies. Chrome API connections are extension-internal. Trusted-context restriction is requested on worker start and before popup/backup access. It is not encryption.
+No tabs, activeTab, cookies, history, clipboard, downloads, all-host or external messaging permissions. The current SED build declares two packaged, data-free QuickFill helper modules as web-accessible only to the official TTD origin. Clipboard writes require explicit user actions; local download uses a Blob link. No third-party scripts or dependencies. Chrome API connections are extension-internal. Trusted-context restriction is requested on worker start and before popup/backup access. It is not encryption.
 
 ## Storage schema
 
@@ -45,7 +46,7 @@ Clear All Booking Data requires a separate explicit confirmation and removes onl
 
 ## Security model and limitations
 
-There is no extension-managed encryption. Full values remain in Chrome local storage; anyone with access to the profile, compromised browser/OS, backups or developer tools may access them. Masking is not access control. Never share backup files. A meaningful future encryption feature requires user-held key material or a reviewed OS-backed key design, recovery and threat model; no hardcoded key is introduced. Real TTD form selectors and eligibility checks remain provisional. Phase 4 live actions are not enabled. No CAPTCHA, OTP, payment, queue bypass or submission automation. No independent penetration test, production security guarantee, browser stress benchmark or cross-browser security audit.
+There is no extension-managed encryption. Full values remain in Chrome local storage; anyone with access to the profile, compromised browser/OS, backups or developer tools may access them. Masking is not access control. Never share backup files. A meaningful future encryption feature requires user-held key material or a reviewed OS-backed key design, recovery and threat model; no hardcoded key is introduced. Real TTD form selectors and eligibility checks remain provisional. Live data entry is restricted to explicit user-triggered QuickFill on the supported Special Entry Darshan details form. No CAPTCHA, OTP, payment, queue bypass or submission automation. No independent penetration test, production security guarantee, browser stress benchmark or cross-browser security audit.
 
 References: Chrome developer documentation:
 - https://developer.chrome.com/docs/extensions/reference/api/storage

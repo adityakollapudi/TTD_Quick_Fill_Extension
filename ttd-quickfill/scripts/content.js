@@ -1,4 +1,7 @@
 (()=>{
+  // An already-open tab can be reattached after an extension reload. Do not leave
+  // duplicate observers or runtime listeners in the same isolated world.
+  try{globalThis.TTDContentCleanup?.();}catch{}
   const f=globalThis.TTDRecognition,m=globalThis.TTDMessages;
   let timer,signature,active=false;
   const scan=()=>f.detect(document,location.href);
@@ -8,7 +11,7 @@
     observer.disconnect();
     if(!active)return;
     const general=f.section(document,['general details']),pilgrim=f.section(document,['pilgrim details','passenger details']);
-    const sections=[general,pilgrim,f.section(document,['seva details'])].filter(Boolean);
+    const sections=[general,pilgrim,f.section(document,['seva details','darshan details'])].filter(Boolean);
     const main=document.querySelector('main,[role="main"]')||document.body;
     // Discovery watches child changes only until sections exist. Once recognized,
     // expensive attribute/text monitoring is limited to sections, headings and their ancestry.
@@ -22,15 +25,18 @@
   }
   function publish(){
     if(!active)return;
-    const next=scan(),key=JSON.stringify(next);
-    scope();
-    if(key!==signature){signature=key;chrome.runtime.sendMessage({type:'ttd:changed'}).catch(()=>{});}
+    try{const next=scan(),key=JSON.stringify(next);
+      scope();
+      if(key!==signature){signature=key;chrome.runtime.sendMessage({type:'ttd:changed'}).catch(()=>{});}
+    }catch{/* The explicit worker probe reports a fixed diagnostic code. */}
   }
   const schedule=()=>{if(active&&!timer)timer=setTimeout(()=>{timer=null;publish();},250);};
   const observer=new MutationObserver(schedule);
   const respond=(message,sender,sendResponse)=>{
-    if(active&&m.request(message,'ttd:scan')&&m.worker(sender,chrome.runtime.id,chrome.runtime.getURL(''))){
-      sendResponse(scan());
+    if(!active||!m.worker(sender,chrome.runtime.id,chrome.runtime.getURL('')))return;
+    if(m.request(message,'ttd:scan')){sendResponse(scan());return;}
+    if(m.sedFill(message)&&m.sed(location.href)&&globalThis.TTDLiveFill){
+      globalThis.TTDLiveFill.fill(message).then(sendResponse,()=>sendResponse({status:'unavailable',done:0,total:0}));return true;
     }
   };
   function start(){
@@ -44,5 +50,8 @@
     chrome.runtime.onMessage.removeListener(respond);
     window.removeEventListener('popstate',schedule);window.removeEventListener('hashchange',schedule);
   }
-  window.addEventListener('pagehide',stop);window.addEventListener('pageshow',start);start();
+  window.addEventListener('pagehide',stop);window.addEventListener('pageshow',start);
+  globalThis.TTDContentCleanup=()=>{stop();window.removeEventListener('pagehide',stop);window.removeEventListener('pageshow',start);};
+  globalThis.TTDContentProtocol=11;
+  start();
 })();

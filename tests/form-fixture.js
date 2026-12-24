@@ -49,6 +49,16 @@
   form.replaceChildren();
   document.querySelector('h1').textContent='Angapradakshinam';
   check(scan().status==='waiting','removed form resets detection');
+  // Observed SED ordering, with a single flat row and only five general fields.
+  const sedUrl='https://ttdevasthanams.ap.gov.in/pilgrim-details?from=sed&flow=sed&flowIdentifier=sed';
+  document.querySelector('h1').textContent='Special Entry Darshan Availability';
+  form.innerHTML='<section><h2>Darshan Details</h2><p>Example selection only</p></section><section><h2>Pilgrim Details</h2><div><label>Name<input></label><label>Age<input type="number"></label><label>Gender<select><option>Other</option></select></label><label>Photo ID Proof<select><option>Passport</option></select></label><label>Photo ID Number<input></label></div></section><section><h2>General Details</h2><label>Email<input type="email"></label><label>City<input></label><label>State<input></label><label>Country<input></label><label>Pincode<input></label></section>';
+  const sedScan=()=>actual(document,sedUrl);let sedReport=sedScan();
+  check(sedReport.id==='special'&&sedReport.status==='form'&&sedReport.rows.length===1&&sedReport.general.filter(x=>x.confidence).length===5,'SED heading, flat single row, pilgrim-first layout, five general fields');
+  form.insertBefore(form.lastElementChild,form.children[1]);sedReport=sedScan();
+  check(sedReport.rows.length===1&&sedReport.general.filter(x=>x.confidence).length===5,'SED general-first layout');
+  form.querySelector('section:last-child div').insertAdjacentHTML('beforeend','<label>Name<input></label>');
+  check(sedScan().rows.length===0,'ambiguous flat row refused');
   window.dispatchEvent(new Event('pagehide'));check(listener===null,'observer listener disconnected on pagehide');
   document.title=checks.some(x=>x.startsWith('FAIL'))?'FAIL - TTD fixture':'PASS - TTD fixture';
 })().catch(error=>{document.querySelector('#results').textContent+='\nFAIL '+error.message;document.title='FAIL - TTD fixture';});

@@ -1,22 +1,66 @@
 importScripts('../scripts/messageValidator.js');
 const m=globalThis.TTDMessages;
 const protect=()=>chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'});
-// Restrict local storage on startup/install and every worker restart.
 let protection=protect().then(()=>true,()=>false);
 chrome.runtime.onInstalled.addListener(()=>{protection=protect().then(()=>true,()=>false);});
 chrome.runtime.onStartup.addListener(()=>{protection=protect().then(()=>true,()=>false);});
+const files=['scripts/messageValidator.js','scripts/pageRecognizer.js','scripts/fieldMapper.js','scripts/passengerRowDetector.js','scripts/formDetector.js','scripts/liveFill.js','scripts/content.js'];
+const top=tabId=>({tabId,frameIds:[0]});
+async function sameTab(tab){const [current]=await chrome.tabs.query({active:true,currentWindow:true});return current?.id===tab.id&&current.url===tab.url&&m.origin(current.url);}
+// executeScript runs in this extension's isolated world. No page-context code,
+// page reload, personal values or booking actions are involved in this probe.
+function probe(){
+ const f=globalThis.TTDRecognition;
+ if(globalThis.TTDContentProtocol!==11||!f?.detect||!globalThis.TTDMessages||!globalThis.TTDLiveFill)return {state:'missing'};
+ try{return {state:'ok',report:f.detect(document,location.href)};}catch{return {state:'scan-error'};}
+}
+async function getForm(tab){
+ let entry;
+ try{[entry]=await chrome.scripting.executeScript({target:top(tab.id),world:'ISOLATED',func:probe});}
+ catch{return {status:'access-denied'};}
+ if(entry?.result?.state==='missing'){
+   if(!await sameTab(tab))return {status:'changed'};
+   try{await chrome.scripting.executeScript({target:top(tab.id),world:'ISOLATED',files});
+      [entry]=await chrome.scripting.executeScript({target:top(tab.id),world:'ISOLATED',func:probe});}
+   catch{return {status:'attach-failed'};}
+ }
+ if(!await sameTab(tab))return {status:'changed'};
+ if(entry?.result?.state==='scan-error')return {status:'scan-error'};
+ if(entry?.result?.state!=='ok')return {status:'attach-failed'};
+ const report=m.report(entry.result.report);
+ return report?{status:'connected',report,documentId:entry.documentId}:{status:'unsupported-metadata'};
+}
+async function performFill(request){
+ if(globalThis.TTDContentProtocol!==11||!globalThis.TTDMessages?.sed(location.href)||!globalThis.TTDMessages.sedFill(request))return {status:'changed',reason:'protocol',done:0,total:0};
+ return globalThis.TTDLiveFill.stage(request);
+}
+async function inspectChoices(){
+ if(!globalThis.TTDMessages?.sed(location.href))return [];
+ return globalThis.TTDLiveFill?.stage(null,true)??{status:'unavailable'};
+}
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
-  if(!m.request(message,'ttd:status')||!m.popup(sender,chrome.runtime.id,chrome.runtime.getURL('popup/popup.html')))return;
-  (async()=>{
-    if(!await protection)return {status:'unavailable'};
-    const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
-    if(!Number.isInteger(tab?.id)||!m.origin(tab.url))return {website:false,status:'outside'};
-    try{
-      const result=await chrome.tabs.sendMessage(tab.id,{type:'ttd:scan'},{frameId:0});
-      const [current]=await chrome.tabs.query({active:true,currentWindow:true});
-      if(current?.id!==tab.id||current.url!==tab.url)return {status:'unavailable'};
-      return m.report(result)||{website:true,status:'unavailable'};
-    }catch{return {website:true,status:'unavailable'};}
-  })().then(reply,()=>reply({status:'unavailable'}));
-  return true;
+ if(!m.popup(sender,chrome.runtime.id,chrome.runtime.getURL('popup/popup.html')))return;
+ const fill=m.sedFill(message);
+ const inspect=m.request(message,'ttd:choice-check');
+ if(!fill&&!inspect&&!m.request(message,'ttd:status'))return;
+ (async()=>{
+  if(!await protection)return {status:'storage-unavailable'};
+  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+  if(!Number.isInteger(tab?.id)||!m.origin(tab.url))return {website:false,status:'outside'};
+  if((fill||inspect)&&!m.sed(tab.url))return {status:'outside'};
+  const found=await getForm(tab);
+  if(found.status!=='connected')return {status:found.status};
+  if(inspect){
+   if(!await sameTab(tab))return {status:'changed'};
+   const target=found.documentId?{tabId:tab.id,documentIds:[found.documentId]}:top(tab.id);
+   const [entry]=await chrome.scripting.executeScript({target,world:'ISOLATED',func:inspectChoices});
+   return {status:entry?.result?.status==='prepared'?'prepared':'unavailable'};
+  }
+  if(!fill)return found.report;
+  if(!await sameTab(tab)||!m.sameReport(found.report,message.mapping))return {status:'changed',reason:'rescan'};
+  // Bind entry to the scanned document where supported (otherwise frame zero).
+  const target=found.documentId?{tabId:tab.id,documentIds:[found.documentId]}:top(tab.id);
+  try{const [entry]=await chrome.scripting.executeScript({target,world:'ISOLATED',func:performFill,args:[message]});return entry?.result??{status:'unavailable'};}
+  catch{return {status:'unavailable'};}
+ })().then(reply,()=>reply({status:'unavailable'}));return true;
 });

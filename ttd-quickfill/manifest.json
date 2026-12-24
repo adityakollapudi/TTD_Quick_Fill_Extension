@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "TTD QuickFill",
-  "version": "1.4.1",
-  "version_name": "1.4.1 preview",
-  "description": "Local pilgrim profiles, read-only TTD form recognition and synthetic data-entry practice.",
+  "version": "1.4.11",
+  "version_name": "1.4.11 SED profile matching",
+  "description": "Local pilgrim profiles and user-triggered Special Entry Darshan field assistance.",
   "permissions": [
-    "storage"
+    "storage",
+    "scripting"
   ],
   "icons": {
     "16": "assets/icons/icon16.png",
@@ -40,6 +41,7 @@
         "scripts/fieldMapper.js",
         "scripts/passengerRowDetector.js",
         "scripts/formDetector.js",
+        "scripts/liveFill.js",
         "scripts/content.js"
       ],
       "run_at": "document_idle"
@@ -48,5 +50,16 @@
   "minimum_chrome_version": "102",
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'none'"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "https://ttdevasthanams.ap.gov.in/*"
+      ],
+      "resources": [
+        "scripts/quickFill.js",
+        "scripts/fieldValidator.js"
+      ]
+    }
+  ]
 }
