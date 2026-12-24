@@ -1,4 +1,4 @@
-import {matchesControl, readControl, valueMatches} from './fieldValidator.js';
+import {matchesControl, readControl, valueMatches, fieldValueMatches, addressValue, radioLabel, readField, fieldInvalid} from './fieldValidator.js';
 export function supportedControl(element){
   return element?.isConnected && !element.matches(':disabled,[readonly],[aria-disabled="true"]') &&
     (element.tagName==='SELECT'||!element.matches('[role="combobox"],[role="radio"],[role="checkbox"]')) &&
@@ -9,9 +9,9 @@ export async function populate(field,stillCurrent,settle=()=>new Promise(resolve
   if(!stillCurrent()||!supportedControl(element))return 'unavailable';
   if(matchesControl(field))return 'completed';
   if(readControl(element).trim())return 'manual';
-  let value=String(field.expected);
+  let value=['state','country'].includes(field.property)?addressValue(field.property,field.expected,field.country):String(field.expected);
   if(element.tagName==='SELECT'){
-    const options=[...element.options].filter(option=>!option.disabled&&!option.closest('optgroup[disabled]')&&valueMatches(field.property,value,option.label));
+    const options=[...element.options].filter(option=>!option.disabled&&!option.closest('optgroup[disabled]')&&fieldValueMatches(field,option.label));
     if(options.length!==1)return 'manual';
     value=options[0].value;
   }
@@ -57,7 +57,8 @@ export async function populateLive(field,stillCurrent,settle=()=>new Promise(res
   if(!stillCurrent()||!supportedControl(element)||doc.activeElement!==element)return 'unavailable';
   if(matchesControl(field))return 'completed';
   if(readControl(element)!=='')return 'manual';
-  const accepted=doc.execCommand('insertText',false,String(field.expected));
+  const expected=['state','country'].includes(field.property)?addressValue(field.property,field.expected,field.country):String(field.expected);
+  const accepted=doc.execCommand('insertText',false,expected);
   await settle();
   if(!stillCurrent())return 'unavailable';
   if(doc.activeElement===element&&typeof element.blur==='function')element.blur();
@@ -72,12 +73,35 @@ export async function populateLive(field,stillCurrent,settle=()=>new Promise(res
 // Use the actual public dropdown interaction; never set a readonly value.
 const choices={gender:{name:'gender',label:'Gender',options:['Female','Male','Transgender']},
   idProofType:{name:'photoIdType',label:'Photo ID Proof',options:['Aadhaar Card','Passport']}};
+// Only explicitly mapped native radio groups for stored identity choices.
+// Validate the entire browser radio group so clicks cannot deselect a control
+// belonging to another pilgrim or an unrelated form.
+export function radioChoice(field,visible){
+  const elements=field.elements,e=field.element;
+  if(!['gender','idProofType'].includes(field.property)||!Array.isArray(elements)||elements.length<2||elements.length>4||elements[0]!==e||!e?.name)return null;
+  const all=[...e.ownerDocument.querySelectorAll('input[type="radio"]')].filter(x=>x.name===e.name&&x.form===e.form);
+  if(all.length!==elements.length||!all.every(x=>elements.includes(x))||!elements.every(x=>x.isConnected&&x.tagName==='INPUT'&&x.type==='radio'&&x.name===e.name&&x.form===e.form&&visible(x)))return null;
+  const permitted=field.property==='gender'?['Male','Female','Other','Transgender']:['Aadhaar Card','Passport'];
+  const labels=elements.map(radioLabel);
+  if(!labels.every(label=>permitted.some(x=>valueMatches(field.property,x,label)))||new Set(labels.map(x=>x.toLowerCase())).size!==labels.length)return null;
+  return elements;
+}
+export async function populateRadio(field,stillCurrent,visible,settle=()=>new Promise(resolve=>setTimeout(resolve,180))){
+  const elements=radioChoice(field,visible);
+  if(!elements||!stillCurrent())return 'unavailable';
+  if(matchesControl(field))return fieldInvalid(field)?'rejected':'completed';
+  if(readField(field))return 'manual';
+  const candidates=elements.filter(e=>!e.matches(':disabled,[readonly],[aria-disabled="true"]')&&fieldValueMatches(field,radioLabel(e)));
+  if(candidates.length!==1||!stillCurrent()||!radioChoice(field,visible))return 'manual';
+  candidates[0].click();await settle();
+  return !stillCurrent()?'unavailable':matchesControl(field)&&!fieldInvalid(field)?'completed':'rejected';
+}
 export function ttdChoiceCheck(field){
   const config=choices[field.property],e=field.element;
   if(!config||!e?.isConnected)return 'missing-control';
   if(!e.matches('input.floating-input[readonly][autocomplete="off"]'))return 'input-shape';
   if(e.matches(':disabled,[aria-disabled="true"]'))return 'disabled';
-  if(e.getAttribute('name')!==config.name)return 'name-mismatch';
+  if(e.getAttribute('name')!==config.name&&globalThis.TTDRecognition?.indexedIdentity?.(e)?.property!==field.property)return 'name-mismatch';
   if(e.getAttribute('label')!==config.label)return 'label-mismatch';
   try{const url=new URL(e.ownerDocument.location.href);if(url.origin!=='https://ttdevasthanams.ap.gov.in'||url.pathname!=='/pilgrim-details'||
     !['from','flow','flowIdentifier'].every(k=>url.searchParams.getAll(k).length===1&&url.searchParams.get(k)==='sed'))return 'route-mismatch';}catch{return 'route-mismatch';}
@@ -109,7 +133,7 @@ export async function openTtdChoice(field,stillCurrent,visible,settle=()=>new Pr
       await settle();
     }
   }
-  if(menu().length===0){e.click();await settle();}
+  if(menu().length===0&&stillCurrent()&&ttdChoice(field)&&!readControl(e).trim()){e.click();await settle();}
   // Some versions attach the click handler to the rendered dropdown icon.
   // Only the unique, observed icon in this already verified wrapper is allowed.
   if(menu().length===0&&stillCurrent()&&ttdChoice(field)&&!readControl(e).trim()){
@@ -131,7 +155,7 @@ export async function populateTtdChoice(field,stillCurrent,visible,settle=()=>ne
   const {code,options}=await openTtdChoice(field,stillCurrent,visible,settle);diagnose(code);
   if(code!=='menu-ready')return 'unavailable';
   const matches=options.filter(x=>!x.matches('[disabled],[aria-disabled="true"]')&&valueMatches(field.property,field.expected,x.textContent));
-  if(matches.length!==1||!stillCurrent())return 'manual';
+  if(matches.length!==1||!stillCurrent()||matches[0].isConnected===false||!visible(matches[0])||choice.wrapper.contains?.(matches[0])===false||!ttdChoice(field)||readControl(e).trim())return 'manual';
   matches[0].click();await settle();
   if(!stillCurrent())return 'unavailable';
   return matchesControl(field)?'completed':'rejected';

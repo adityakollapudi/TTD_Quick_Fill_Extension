@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TTD QuickFill",
-  "version": "1.4.11",
-  "version_name": "1.4.11 SED profile matching",
+  "version": "1.8.0",
+  "version_name": "1.8.0 Category preparation",
   "description": "Local pilgrim profiles and user-triggered Special Entry Darshan field assistance.",
   "permissions": [
     "storage",
@@ -37,6 +37,7 @@
       ],
       "js": [
         "scripts/messageValidator.js",
+        "scripts/categoryAdapters.js",
         "scripts/pageRecognizer.js",
         "scripts/fieldMapper.js",
         "scripts/passengerRowDetector.js",
@@ -58,7 +59,9 @@
       ],
       "resources": [
         "scripts/quickFill.js",
-        "scripts/fieldValidator.js"
+        "scripts/fieldValidator.js",
+        "scripts/guidedAssist.js",
+        "scripts/clipboardManager.js"
       ]
     }
   ]

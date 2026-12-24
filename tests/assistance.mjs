@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {Workflow,buildPlan} from '../ttd-quickfill/scripts/workflowManager.js';
-import {valueMatches} from '../ttd-quickfill/scripts/fieldValidator.js';
+import {valueMatches,addressValue,fieldValueMatches,fieldInvalid,readField} from '../ttd-quickfill/scripts/fieldValidator.js';
 import {copyValue} from '../ttd-quickfill/scripts/clipboardManager.js';
-import {populate,populateLive,populateTtdChoice} from '../ttd-quickfill/scripts/quickFill.js';
+import {populate,populateLive,populateTtdChoice,populateRadio,radioChoice,supportedControl} from '../ttd-quickfill/scripts/quickFill.js';
 assert(valueMatches('name','Example  Name','Example Name'));
 assert(!valueMatches('idProofNumber','TEST0001','TEST0002'));
 assert(!valueMatches('idProofNumber','TEST0001','test0001'));
@@ -77,6 +77,34 @@ ce.value='';ce.focus=()=>{};ce.click=()=>{};
 const icon={click:()=>{opened=true;}};
 ce.parentElement.querySelectorAll=s=>s==='.dropdown_scroll'?(opened?[menu]:[]):s==='img[alt="dropdown icon"]'?[icon]:[ce];
 assert.equal(await populateTtdChoice(choice,()=>true,()=>true,async()=>{}),'completed');assert.equal(selections,3);
+// Normalization is limited to India and does not alter identity fields.
+assert.equal(addressValue('state','AP','India'),'Andhra Pradesh');
+assert.equal(addressValue('state','AP','United States'),'AP');
+assert.equal(addressValue('country','IN'),'India');
+assert(fieldValueMatches({property:'state',expected:'AP',country:'India'},'Andhra Pradesh'));
+assert(!fieldValueMatches({property:'state',expected:'AP',country:'Canada'},'Andhra Pradesh'));
+// Native select uses the unique enabled visible-label match, not a guessed value.
+class Select extends Input{
+ constructor(labels){super();this.tagName='SELECT';this.options=labels.map(([label,value,disabled=false])=>({label,value,disabled,closest:()=>null}));this.value=this.options[0].value;this.ownerDocument.defaultView.HTMLSelectElement=Input;}
+ get selectedOptions(){return this.options.filter(x=>x.value===this.value);}
+}
+const state={property:'state',country:'India',expected:'AP',element:new Select([['Select State','0',true],['Andhra Pradesh','opaque-state-code'],['Telangana','opaque-other-code']])};
+assert.equal(await populate(state,()=>true,async()=>{}),'completed');assert.equal(state.element.value,'opaque-state-code');
+const ambiguous={...state,element:new Select([['Select State','',true],['AP','1'],['Andhra Pradesh','2']])};
+assert.equal(await populate(ambiguous,()=>true,async()=>{}),'manual');assert.equal(ambiguous.element.value,'');
+const disabled={...state,element:new Select([['Select State','',true],['Andhra Pradesh','1',true]])};
+assert.equal(await populate(disabled,()=>true,async()=>{}),'manual');
+// Native radio groups must be complete, visible, uniquely labelled and local to one browser group.
+const radioDoc={querySelectorAll:()=>radioOptions};const form={};let radioClicks=0;
+const radioOptions=['Male','Female','Other'].map(label=>({tagName:'INPUT',type:'radio',name:'pilgrim_0_gender',form,ownerDocument:radioDoc,isConnected:true,checked:false,labels:[{textContent:label}],matches:()=>false,click(){radioClicks++;for(const e of radioOptions)e.checked=e===this;}}));
+const radioField={property:'gender',expected:'Female',element:radioOptions[0],elements:radioOptions};
+assert(radioChoice(radioField,()=>true));assert.equal(await populateRadio(radioField,()=>true,()=>true,async()=>{}),'completed');assert.equal(readField(radioField),'Female');assert.equal(radioClicks,1);
+assert.equal(await populateRadio({...radioField,expected:'Male'},()=>true,()=>true,async()=>{}),'manual');assert.equal(radioClicks,1);
+radioOptions.forEach(e=>e.checked=false);radioDoc.querySelectorAll=()=>[...radioOptions,{...radioOptions[0]}];
+assert.equal(await populateRadio(radioField,()=>true,()=>true,async()=>{}),'unavailable');assert.equal(radioClicks,1);
+assert(!supportedControl({...radioOptions[0],type:'checkbox'}));
+assert(fieldInvalid({element:{isConnected:true,getAttribute:k=>k==='aria-invalid'?'true':null}}));
+assert(fieldInvalid({element:{isConnected:true,validity:{valid:false}}}));
 let copied;assert(await copyValue('synthetic',{writeText:async s=>{copied=s;}}));assert.equal(copied,'synthetic');
 assert.equal(await copyValue('synthetic',{writeText:async()=>{throw Error('denied');}}),false);
 console.log('PASS: verification gate, mappings, missing values, count mismatch, strict identifiers, manual matching, pause, cancellation, structural invalidation, rejected fields, no overwrite, clipboard success/failure');

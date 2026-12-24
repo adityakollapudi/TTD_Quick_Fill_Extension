@@ -32,12 +32,30 @@
     if(value.status==='unsupported'){
       return exact(value,['website','category','verifiedRoute','status','general','rows'])&&value.category===null&&value.verifiedRoute===false&&Array.isArray(value.general)&&!value.general.length&&Array.isArray(value.rows)&&!value.rows.length?{website:true,status:'unsupported',category:null,verifiedRoute:false,general:[],rows:[]}:null;
     }
-    if(!exact(value,['website','id','category','verifiedRoute','status','general','rows','provisional','selectionSection','selection'])||
+    const keys=['website','id','category','verifiedRoute','status','general','rows','provisional','selectionSection','selection'];
+    let categoryInfo;
+    if(Object.hasOwn(value,'categoryInfo')){
+      keys.push('categoryInfo');const info=value.categoryInfo;
+      if(value.id==='special'||!exact(info,['adapterId','applicant','address','fileControls'])||info.adapterId!==value.id||
+        !Number.isInteger(info.fileControls)||info.fileControls<0||info.fileControls>20)return null;
+      const applicant=list(info.applicant,pilgrim),address=list(info.address,{address:'address',addressLine2:'address line 2',district:'district'});
+      if(!applicant||!address)return null;
+      categoryInfo={adapterId:info.adapterId,applicant,address,fileControls:info.fileControls};
+    }
+    if(Object.hasOwn(value,'rowInfo')){
+      keys.push('rowInfo');const i=value.rowInfo;
+      if(!exact(i,['strategy','issue','expectedRows','rowTokens'])||!['table','group','indexed','structure','single','none'].includes(i.strategy)||
+        !['none','no-rows','ambiguous','row-limit','ticket-count-mismatch','ticket-count-ambiguous'].includes(i.issue)||
+        !Array.isArray(i.rowTokens)||i.rowTokens.length!==value.rows?.length||i.rowTokens.some(x=>typeof x!=='string'||!/^\d{1,10}:\d{1,10}:\d{1,10}$/.test(x))||new Set(i.rowTokens).size!==i.rowTokens.length||
+        !(i.expectedRows===null||Number.isInteger(i.expectedRows)&&i.expectedRows>=1&&i.expectedRows<=99)||
+        value.status==='form'&&(i.issue!=='none'||i.expectedRows!==null&&i.expectedRows!==value.rows?.length))return null;
+    }
+    if(!exact(value,keys)||
        !Object.hasOwn(cats,value.id)||value.category!==cats[value.id]||typeof value.verifiedRoute!=='boolean'||value.provisional!==true||
        !['waiting','partial','form'].includes(value.status)||typeof value.selectionSection!=='boolean'||!Array.isArray(value.rows)||value.rows.length>6)return null;
     const g=list(value.general,general),s=list(value.selection,selection),rows=value.rows.map(r=>list(r,pilgrim));
     if(!g||!s||rows.some(r=>!r))return null;
-    return {...value,general:g,rows,selection:s};
+    return {...value,general:g,rows,selection:s,...(categoryInfo?{categoryInfo}:{})};
   }
   const sedGeneral=['email','city','state','country','pincode'];
   const sedPilgrim=['name','age','gender','idProofType','idProofNumber'];
@@ -55,5 +73,8 @@
     if(!p.every(x=>exact(x,sedPilgrim)&&sedPilgrim.every(k=>k==='age'?Number.isInteger(x.age)&&x.age>=1&&x.age<=120:text(x[k]))&&['Male','Female','Other'].includes(x.gender)&&['Passport','Aadhaar Card'].includes(x.idProofType)))return false;
     return new Set(p.map(x=>x.idProofType+':'+x.idProofNumber.replace(/\s/g,'').toUpperCase())).size===p.length;
   }
-  globalThis.TTDMessages=Object.freeze({origin,sed,sedFill,request,popup,content,worker,report,sameReport});
+  function sedAssist(message){
+    return exact(message,['type','mapping','general','pilgrims'])&&['ttd:sed-quickpaste','ttd:sed-typeassist'].includes(message.type)&&sedFill({...message,type:'ttd:sed-fill'});
+  }
+  globalThis.TTDMessages=Object.freeze({origin,sed,sedFill,sedAssist,request,popup,content,worker,report,sameReport});
 })();

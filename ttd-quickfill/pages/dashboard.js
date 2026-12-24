@@ -2,7 +2,9 @@ import {categories,bookingUrl} from '../scripts/common.js';
 import {card} from '../components/cards.js';
 import {generalFields,limit} from '../scripts/validation.js';
 import {displayValue} from '../scripts/privacyManager.js';
-export function dashboard(category,{pilgrims=[],generalDetails=null}={}){
+import {categoryPreparation} from '../components/categoryPreparation.js';
+export function dashboard(category,booking={}){
+  const {pilgrims=[],generalDetails=null}=booking;
   const full=pilgrims.length>=limit;
   const list=pilgrims.length?'<div id="pilgrim-list"></div>':'<div class="empty"><strong>No pilgrims added</strong><p>Add each name exactly as it appears on the ID.</p></div>';
   const details=Object.entries(generalFields).map(([key,label])=>'<dt>'+label+'</dt><dd data-general="'+key+'">-</dd>').join('');
@@ -11,8 +13,8 @@ export function dashboard(category,{pilgrims=[],generalDetails=null}={}){
   <div class="actions"><button class="primary" data-action="quickfill">Data-entry assistance</button><a class="secondary" href="${bookingUrl}" target="_blank" rel="noopener noreferrer">Open Booking Page</a></div>
   <div class="profiles-grid">${card('Pilgrims',list+`<button class="secondary wide" data-action="add" ${full?'disabled':''}>+ Add Pilgrim</button>`,`<span class="count">${pilgrims.length}/6</span>`)}
   ${card('General Details','<dl>'+details+'</dl><button class="secondary wide" data-action="reveal-general">Show contact details</button>',`<button class="secondary" data-action="general">${generalDetails?'Edit':'Add details'}</button>`)}
-  </div><div id="integration-panel"></div>
-  ${card('Getting started','<p>Save details, open the official Special Entry Darshan details form, select the saved pilgrim for each row and use QuickFill. Review every field and continue manually. Other categories remain read-only.</p>')}`;
+  </div>${categoryPreparation(category,booking)}<div id="integration-panel"></div>
+  ${card('Getting started','<p>Save details, open the official Special Entry Darshan details form, select the saved pilgrim for each row and choose QuickFill, Quick Paste or Type Assist. Review every field and continue manually. Other categories remain read-only.</p>')}`;
 }
 function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e;}
 function button(action,label){const e=node('button',label);e.type='button';e.dataset.action=action;return e;}

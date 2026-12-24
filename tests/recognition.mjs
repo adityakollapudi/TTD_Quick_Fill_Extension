@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import '../ttd-quickfill/scripts/categoryAdapters.js';
 import '../ttd-quickfill/scripts/pageRecognizer.js';
 import '../ttd-quickfill/scripts/messageValidator.js';
 import '../ttd-quickfill/scripts/fieldMapper.js';
 import '../ttd-quickfill/scripts/passengerRowDetector.js';
+import '../ttd-quickfill/scripts/formDetector.js';
 import {validateMapping} from '../ttd-quickfill/scripts/mappingValidator.js';
 const f=globalThis.TTDRecognition;
 const real='https://ttdevasthanams.ap.gov.in/apd/slot-booking?flow=apd';
@@ -35,22 +37,62 @@ assert.equal(validateMapping({...match,general:general.slice(1)},{pilgrims:[{},{
 const sedGeneral=general.filter(x=>x.property!=='mobileNumber');
 assert.equal(validateMapping({id:'special',status:'form',general:sedGeneral,rows:[row]},{pilgrims:[{}]}).complete,true);
 assert.equal(validateMapping({id:'special',status:'form',general:[...sedGeneral,{property:'mobileNumber',confidence:0,available:false,reason:'Ambiguous controls'}],rows:[row]},{pilgrims:[{}]}).complete,false);
-// Single flat group fallback is permitted only with five unique semantic mappings.
-const oldMap=f.mapControls,flat={querySelectorAll:()=>[]};
-f.mapControls=()=>row;
-assert.equal(f.rows(flat).length,1);
-f.mapControls=()=>row.map((x,i)=>i===0?{...x,confidence:0,reason:'Ambiguous controls'}:x);
-assert.equal(f.rows(flat).length,0);
-const oldVisible=f.visible,oldSafe=f.safeControl;
+// Realistic row-boundary fixture with no external DOM dependencies.
+const oldMap=f.mapControls,oldVisible=f.visible,oldSafe=f.safeControl;
 f.visible=()=>true;f.safeControl=()=>true;
-const partialRow=row.map(x=>['gender','idProofType'].includes(x.property)?{...x,confidence:0,reason:'Unresolved'}:x);
-const fiveControls={querySelectorAll:selector=>selector===f.selector?Array(5).fill({}):[]};
-f.mapControls=()=>partialRow;
-assert.equal(f.rows(fiveControls,false,true).length,1);
-assert.equal(f.rows(fiveControls).length,0);
-f.mapControls=()=>partialRow.map(x=>x.property==='name'?{...x,confidence:0,reason:'Ambiguous controls'}:x);
-assert.equal(f.rows(fiveControls,false,true).length,0);
-f.visible=oldVisible;f.safeControl=oldSafe;
-f.mapControls=oldMap;
-console.log('PASS: recognized route, domain boundary, ambiguity, confidence thresholds, ordered rows and count mismatch');
-
+const keys=Object.keys(f.pilgrim);
+function node(children=[],attrs={},property=null){
+  const n={children,property,getAttribute:k=>attrs[k]??null,hasAttribute:k=>Object.hasOwn(attrs,k),
+    contains:e=>e===n||children.some(c=>c.contains(e)),querySelectorAll:s=>{
+      const all=children.flatMap(c=>[c,...c.descendants()]);
+      if(s===f.selector)return all.filter(c=>c.property);
+      if(s.includes('data-passenger-row'))return all.filter(c=>c.hasAttribute('data-passenger-row'));
+      return [];
+    },descendants:()=>children.flatMap(c=>[c,...c.descendants()]),querySelector(s){return this.querySelectorAll(s)[0]||null;}};
+  for(const child of children)child.parentElement=n;
+  return n;
+}
+const makeControls=(index=null)=>keys.map(k=>node([],index===null?{}:{name:'pilgrims['+index+'].'+k},k));
+f.mapControls=(root,dictionary,header,include,subset)=>keys.map(property=>{
+  const matches=(subset??root.querySelectorAll(f.selector)).filter(x=>x.property===property);
+  return matches.length===1?{property,confidence:100,available:true,...(include?{element:matches[0]}:{})}:{property,confidence:0,available:false,reason:matches.length?'Ambiguous controls':'Unresolved'};
+});
+for(let count=1;count<=6;count++){
+  const flat=node(Array.from({length:count},()=>node(makeControls())));
+  const result=f.detectRows(flat,true,true);
+  assert.equal(result.rows.length,count);
+  assert.equal(new Set(result.rows.flat().map(x=>x.element)).size,5*count);
+  assert.equal(result.strategy,count===1?'single':'structure');
+  const explicit=node(Array.from({length:count},()=>node(makeControls(),{'data-passenger-row':''})));
+  assert.equal(f.detectRows(explicit).rows.length,count);
+  const indexed=node(Array.from({length:count},(_,i)=>makeControls(i)).flat());
+  assert.equal(f.detectRows(indexed).strategy,'indexed');
+  assert.equal(f.detectRows(indexed).rows.length,count);
+}
+const flat=node(makeControls());assert.equal(f.rows(flat).length,1);
+const partial=node(makeControls().filter(x=>!['gender','idProofType'].includes(x.property)));
+assert.equal(f.rows(partial,false,true).length,1);assert.equal(f.rows(partial).length,0);
+const ungrouped=node([...makeControls(),...makeControls()]);assert.equal(f.detectRows(ungrouped).issue,'ambiguous');
+const orphan=node([node(makeControls()),node(makeControls()),node([],{},'name')]);assert.equal(f.detectRows(orphan).issue,'ambiguous');
+const tooMany=node(Array.from({length:7},()=>node(makeControls())));assert.equal(f.detectRows(tooMany).issue,'row-limit');
+assert.equal(f.detectRows(node([...makeControls(0),...makeControls(2)])).issue,'ambiguous');
+assert.deepEqual(f.indexedIdentity(node([],{name:'passengers[1][idProofNumber]'})),{index:1,property:'idProofNumber'});
+assert.deepEqual(f.indexedIdentity(node([],{name:'pilgrim_2_age',id:'pilgrim_3_age'})),{conflict:true});
+// Count extraction is limited to the visible Darshan Details label/value group.
+const label={textContent:'No. of Tickets',childElementCount:0},value={textContent:'3',querySelector:()=>null};
+const countGroup={children:[label,value]};label.parentElement=countGroup;
+const heading={textContent:'Darshan Details'},summary={querySelectorAll:s=>s.startsWith('label,')?[label]:[]};heading.parentElement=summary;
+const root={querySelectorAll:()=>[heading]};
+assert.equal(f.ticketSummary(root).count,3);value.textContent='2';assert.equal(f.ticketSummary(root).count,2);
+countGroup.children.push({textContent:'4',querySelector:()=>null});assert.equal(f.ticketSummary(root).ambiguous,true);
+f.visible=oldVisible;f.safeControl=oldSafe;f.mapControls=oldMap;
+// Exercise the real field mapper rather than the row detector's mock.
+globalThis.getComputedStyle=()=>({visibility:'visible'});
+const radioContainer={querySelectorAll:()=>radios};
+const radios=['Male','Female','Other'].map(label=>({name:'pilgrims[0].gender',tagName:'INPUT',type:'radio',id:'',parentElement:radioContainer,
+  ownerDocument:{getElementById:()=>null},labels:[{nodeType:1,matches:()=>false,childNodes:[{nodeType:3,textContent:label}],textContent:label}],
+  getAttribute:k=>k==='name'?'pilgrims[0].gender':k==='type'?'radio':null,closest:()=>null,matches:()=>false,getClientRects:()=>[{}]}));
+const radioMapped=f.mapControls(radioContainer,f.pilgrim,()=>null,true).find(x=>x.property==='gender');
+assert.equal(radioMapped.type,'input:radio');assert.deepEqual(radioMapped.elements,radios);
+const radioMetadata=f.mapControls(radioContainer,f.pilgrim).find(x=>x.property==='gender');assert(!Object.hasOwn(radioMetadata,'elements'));assert(!Object.hasOwn(radioMetadata,'element'));
+console.log('PASS: route, domain, semantic mapping, 1–6 row layouts, indexed names, disjoint controls, ambiguity and count limits');

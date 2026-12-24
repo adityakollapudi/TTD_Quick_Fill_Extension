@@ -4,15 +4,7 @@
   const origin = 'https://ttdevasthanams.ap.gov.in';
   const normalize = s => String(s ?? '').replace(/([a-z])([A-Z])/g,'$1 $2')
     .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-  const categories = [
-    ['angapradakshinam','Angapradakshinam',/^angapradakshinam$/],
-    ['special','Special Entry Darshan',/^(?:300 )?special entry darshan(?: 300)?(?: availability)?$/],
-    ['srivani','Srivani Trust Darshan',/^srivani(?: trust)?(?: darshan)?$/],
-    ['srivari','Srivari Seva',/^srivari seva$/],
-    ['group','Group Seva',/^group seva$/],
-    ['arjitha','Arjitha Seva',/^(?:arjitha|arjita) seva$/],
-    ['senior','Senior Citizen Darshan',/^senior citizen(?: darshan)?$/]
-  ];
+  const categories=Object.values(globalThis.TTDCategoryAdapters.adapters).map(x=>[x.id,x.label,x.heading]);
   function recognize(url, headings) {
     let parsed;
     try {parsed=new URL(url);} catch {return {website:false,category:null};}

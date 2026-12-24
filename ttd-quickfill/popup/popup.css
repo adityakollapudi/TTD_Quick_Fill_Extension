@@ -77,7 +77,7 @@ dialog{width:580px;max-width:94vw;max-height:94vh;padding:20px;border:0;border-r
 dialog::backdrop{background:#2b101c80}
 dialog form,.editor-fields{display:grid;gap:8px}
 .editor-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.editor-fields label{min-width:0}
+.editor-fields[hidden]{display:none}.editor-fields label{min-width:0}#category-members{display:grid;gap:6px}
 .editor-fields label{display:grid;gap:3px;font-weight:600}
 .editor-fields input,.editor-fields select{width:100%;border:1px solid #cbbdc0;background:white;color:var(--ink);border-radius:7px;padding:7px;font-weight:400}
 .editor-fields [aria-invalid=true]{border-color:#dc3545}

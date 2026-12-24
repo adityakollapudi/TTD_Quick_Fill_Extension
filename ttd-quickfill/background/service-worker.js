@@ -4,14 +4,14 @@ const protect=()=>chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONT
 let protection=protect().then(()=>true,()=>false);
 chrome.runtime.onInstalled.addListener(()=>{protection=protect().then(()=>true,()=>false);});
 chrome.runtime.onStartup.addListener(()=>{protection=protect().then(()=>true,()=>false);});
-const files=['scripts/messageValidator.js','scripts/pageRecognizer.js','scripts/fieldMapper.js','scripts/passengerRowDetector.js','scripts/formDetector.js','scripts/liveFill.js','scripts/content.js'];
+const files=['scripts/messageValidator.js','scripts/categoryAdapters.js','scripts/pageRecognizer.js','scripts/fieldMapper.js','scripts/passengerRowDetector.js','scripts/formDetector.js','scripts/liveFill.js','scripts/content.js'];
 const top=tabId=>({tabId,frameIds:[0]});
 async function sameTab(tab){const [current]=await chrome.tabs.query({active:true,currentWindow:true});return current?.id===tab.id&&current.url===tab.url&&m.origin(current.url);}
 // executeScript runs in this extension's isolated world. No page-context code,
 // page reload, personal values or booking actions are involved in this probe.
 function probe(){
  const f=globalThis.TTDRecognition;
- if(globalThis.TTDContentProtocol!==11||!f?.detect||!globalThis.TTDMessages||!globalThis.TTDLiveFill)return {state:'missing'};
+ if(globalThis.TTDContentProtocol!==15||!f?.detect||!globalThis.TTDMessages||!globalThis.TTDLiveFill)return {state:'missing'};
  try{return {state:'ok',report:f.detect(document,location.href)};}catch{return {state:'scan-error'};}
 }
 async function getForm(tab){
@@ -31,7 +31,7 @@ async function getForm(tab){
  return report?{status:'connected',report,documentId:entry.documentId}:{status:'unsupported-metadata'};
 }
 async function performFill(request){
- if(globalThis.TTDContentProtocol!==11||!globalThis.TTDMessages?.sed(location.href)||!globalThis.TTDMessages.sedFill(request))return {status:'changed',reason:'protocol',done:0,total:0};
+ if(globalThis.TTDContentProtocol!==15||!globalThis.TTDMessages?.sed(location.href)||!(globalThis.TTDMessages.sedFill(request)||globalThis.TTDMessages.sedAssist(request)))return {status:'changed',reason:'protocol',done:0,total:0};
  return globalThis.TTDLiveFill.stage(request);
 }
 async function inspectChoices(){
@@ -40,7 +40,7 @@ async function inspectChoices(){
 }
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
  if(!m.popup(sender,chrome.runtime.id,chrome.runtime.getURL('popup/popup.html')))return;
- const fill=m.sedFill(message);
+ const fill=m.sedFill(message)||m.sedAssist(message);
  const inspect=m.request(message,'ttd:choice-check');
  if(!fill&&!inspect&&!m.request(message,'ttd:status'))return;
  (async()=>{

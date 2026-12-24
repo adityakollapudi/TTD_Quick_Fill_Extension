@@ -1,6 +1,16 @@
 (() => {
   const f=globalThis.TTDRecognition;
-  const sectionNames=['general details','pilgrim details','passenger details','seva details','darshan details'];
+  const identities=new WeakMap();let nextIdentity=0;
+  function rowIdentity(row){
+    return ['name','age','idProofNumber'].map(key=>{
+      const element=row.find(x=>x.property===key)?.element;
+      if(!element)return '0';
+      if(!identities.has(element))identities.set(element,++nextIdentity);
+      return String(identities.get(element));
+    }).join(':');
+  }
+  const adapters=globalThis.TTDCategoryAdapters;
+  const sectionNames=adapters.sectionNames;
   function headings(root,names){
     const semantic=[...root.querySelectorAll('h1,h2,h3,h4,h5,h6,legend,[role="heading"]')].filter(e=>f.visible(e)&&names.includes(f.normalize(e.textContent)));
     if(semantic.length)return semantic;
@@ -20,18 +30,52 @@
     }
     return null;
   }
+  function ticketSummary(root){
+    const titles=headings(root,['darshan details']);
+    const names=['no of tickets','number of tickets'];
+    if(titles.length!==1)return {count:null,ambiguous:titles.length>1,section:null};
+    for(let e=titles[0].parentElement;e&&e!==root.body&&e!==root.documentElement;e=e.parentElement){
+      if(headings(e,['general details','pilgrim details','passenger details']).length)break;
+      const labels=[...e.querySelectorAll('label,span,p,div,dt,strong')].filter(x=>!x.childElementCount&&f.visible(x)&&names.includes(f.normalize(x.textContent)));
+      if(!labels.length)continue;
+      if(labels.length!==1)return {count:null,ambiguous:true,section:e};
+      const label=labels[0];
+      // Inspect only the label's own immediate value group, never the whole page.
+      const values=[...label.parentElement.children].filter(x=>x!==label&&f.visible(x)&&!x.querySelector(f.selector)&&/^\d{1,2}$/.test(x.textContent.trim()));
+      const count=values.length===1?Number(values[0].textContent.trim()):null;
+      return {count:count>0?count:null,ambiguous:values.length>1,section:e};
+    }
+    return {count:null,ambiguous:false,section:null};
+  }
   function detect(root,url) {
     const page=f.recognize(url,[...root.querySelectorAll('h1,h2,h3,[role="heading"]')].filter(f.visible).map(e=>e.textContent));
     if(!page.website||!page.category) return {...page,status:page.website?'unsupported':'outside',general:[],rows:[]};
-    const g=section(root,['general details']);
-    const p=section(root,['pilgrim details','passenger details']);
+    const adapter=adapters.get(page.id);
+    const g=section(root,adapter.general);
+    const p=section(root,adapter.members);
+    const a=adapter.applicant.length?section(root,adapter.applicant):null;
+    const address=adapter.address.length?section(root,adapter.address):null;
     const general=g?f.mapControls(g,f.general).filter(x=>x.confidence||x.property!=='gothram'&&(page.id!=='special'||x.property!=='mobileNumber'||x.reason!=='Unresolved')):[];
-    const rows=f.rows(p,false,page.id==='special'&&page.verifiedRoute);
-    const selection=section(root,['seva details','darshan details']);
-    return {...page,status:g&&p?'form':g||p?'partial':'waiting',general,rows,
-      provisional:true,selectionSection:!!selection,selection:selection?f.mapControls(selection,f.selection).filter(x=>x.confidence):[]};
+    const detected=f.detectRows(p,true,page.id==='special'&&page.verifiedRoute,adapters.planningIds.includes(page.id)?f.member:f.pilgrim);
+    const rowTokens=detected.rows.map(rowIdentity);
+    const rows=detected.rows.map(row=>row.map(({element,elements,...metadata})=>metadata));
+    const tickets=page.id==='special'?ticketSummary(root):{count:null,ambiguous:false};
+    const issue=tickets.ambiguous?'ticket-count-ambiguous':detected.issue!=='none'?detected.issue:tickets.count!==null&&tickets.count!==rows.length?'ticket-count-mismatch':'none';
+    const selection=section(root,adapter.selection);
+    const addressFields=[...new Set([g,address].filter(Boolean))].flatMap(e=>f.mapControls(e,f.address).filter(x=>x.confidence||x.reason==='Ambiguous controls'));
+    const addressMetadata=Object.keys(f.address).flatMap(property=>{
+      const candidates=addressFields.filter(x=>x.property===property);
+      return candidates.length>1?[{property,label:f.address[property][0],confidence:0,available:false,reason:'Ambiguous controls'}]:candidates;
+    });
+    const extra=page.id==='special'?{}:{categoryInfo:{adapterId:page.id,
+      applicant:a&&a!==p&&a!==g?f.mapControls(a,f.applicant).filter(x=>x.confidence||x.reason==='Ambiguous controls'):[],
+      address:addressMetadata,
+      fileControls:Math.min(20,new Set([g,p,a,address].filter(Boolean).flatMap(e=>[...e.querySelectorAll('input[type="file"]')].filter(f.visible))).size)}};
+    return {...page,status:g&&p&&issue==='none'?'form':g||p||a||address?'partial':'waiting',general,rows,
+      rowInfo:{strategy:detected.strategy,issue,expectedRows:tickets.count,rowTokens},
+      provisional:true,selectionSection:!!selection,selection:selection?f.mapControls(selection,f.selection).filter(x=>x.confidence):[],...extra};
   }
-  f.detect=detect; f.section=section;
+  f.detect=detect; f.section=section; f.ticketSummary=ticketSummary;
 })();
 
 

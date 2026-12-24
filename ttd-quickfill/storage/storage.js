@@ -1,6 +1,7 @@
 import {validate,limit} from '../scripts/validation.js';
 import {decodeBooking,validBooking,documentKey,emptyBooking} from './storageValidator.js';
 import {diagnostic} from '../scripts/diagnosticLogger.js';
+import {categoryProfile,validCategoryProfile,categoryAdapter} from '../scripts/categoryProfiles.js';
 export {defaults,readPreferences,savePreferences} from './preferences.js';
 export class BookingError extends Error{
   constructor(message,fields={}){super(message);this.fields=fields;}
@@ -34,14 +35,18 @@ function checked(kind,input){
   return data;
 }
 function savePilgrim(id,input,expectedUpdatedAt){
-  return change(({pilgrims})=>{
+  return change(booking=>{
+    const {pilgrims}=booking;
     const data=checked('pilgrim',input),current=pilgrims.find(p=>p.id===id);
     if(id!==null&&!current)throw new BookingError('This pilgrim was removed. Reopen the popup.');
     if(current&&expectedUpdatedAt!==undefined&&current.updatedAt!==expectedUpdatedAt)throw new BookingError('This pilgrim changed in another view. Reopen and review.');
     if(!current&&pilgrims.length>=limit)throw new BookingError('Six pilgrims are already saved.');
     if(pilgrims.some(p=>p!==current&&documentKey(p)===documentKey(data)))throw new BookingError('Duplicate document.',{idProofNumber:'This document is already saved.'});
     const now=new Date().toISOString();
-    if(current)Object.assign(current,data,{updatedAt:now});
+    if(current){
+      if(Object.keys(data).some(k=>data[k]!==current[k]))for(const plan of Object.values(booking.categoryProfiles??{}))if(plan.applicantId===id||plan.memberIds.includes(id)){plan.documentReady=false;plan.photoReady=false;}
+      Object.assign(current,data,{updatedAt:now});
+    }
     else pilgrims.push({...data,id:crypto.randomUUID(),createdAt:now,updatedAt:now});
   });
 }
@@ -53,6 +58,17 @@ export const deletePilgrim=(id,expectedUpdatedAt)=>change(booking=>{
   const current=booking.pilgrims.find(p=>p.id===id);
   if(!current||expectedUpdatedAt!==undefined&&current.updatedAt!==expectedUpdatedAt)throw new BookingError('This pilgrim was removed or updated. Reopen and review.');
   booking.pilgrims=booking.pilgrims.filter(p=>p.id!==id);
+  for(const plan of Object.values(booking.categoryProfiles??{}))if(plan.applicantId===id||plan.memberIds.includes(id)){
+    if(plan.applicantId===id)plan.applicantId=null;
+    plan.memberIds=plan.memberIds.filter(x=>x!==id);plan.documentReady=false;plan.photoReady=false;
+  }
+});
+export const saveCategoryProfile=(id,input,expected,expectedPilgrims)=>change(booking=>{
+  if(!categoryAdapter(id)||JSON.stringify(categoryProfile(booking,id))!==JSON.stringify(expected)||JSON.stringify(booking.pilgrims)!==JSON.stringify(expectedPilgrims))throw new BookingError('Profiles changed. Reopen and review.');
+  if(!validCategoryProfile(id,input,booking.pilgrims))throw new BookingError('Check the applicant, unique group members, contact details and address.');
+  const previous=categoryProfile(booking,id),plan=structuredClone(input);
+  if(previous&&(previous.applicantId!==plan.applicantId||JSON.stringify(previous.memberIds)!==JSON.stringify(plan.memberIds))){plan.documentReady=false;plan.photoReady=false;}
+  booking.version=2;booking.categoryProfiles??={};booking.categoryProfiles[id]=plan;
 });
 export const saveGeneralDetails=(input,expected)=>change(booking=>{
   if(expected!==undefined&&JSON.stringify(expected)!==JSON.stringify(booking.generalDetails))throw new BookingError('General details changed in another view. Reopen and review.');

@@ -18,11 +18,11 @@ export function validateMapping(report,booking) {
   const g=general.filter(usable).length,p=rows.flat().filter(usable).length;
   const missingKeys=(fields,keys)=>keys.filter(key=>!completeFields(fields,[key])).length;
   const missing=formPresent?missingKeys(general,generalKeys)+rows.reduce((n,row)=>n+missingKeys(row,rowKeys),0):0;
-  const mismatch=rows.length!==saved;
+  const mismatch=rows.length>saved||report?.rowInfo?.issue==='ticket-count-mismatch';
   const order=rows.map((fields,i)=>({row:i+1,
-    savedIndex:!mismatch&&saved>0&&completeFields(fields,rowKeys)?i+1:null,fields}));
+    savedIndex:null,fields}));
   const complete=report?.status==='form'&&completeFields(general,generalKeys)&&rows.length>0&&!mismatch&&
-    order.every(row=>row.savedIndex!==null);
+    rows.every(row=>completeFields(row,rowKeys));
   return {rows:rows.length,saved,g,p,missing,mismatch,order,complete,
     confidence:entries.length?Math.round(entries.reduce((sum,x)=>sum+(x.available?x.confidence:0),0)/entries.length):0};
 }

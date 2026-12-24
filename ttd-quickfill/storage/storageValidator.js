@@ -1,4 +1,5 @@
 import {validate,limit,generalFields,pilgrimFields} from '../scripts/validation.js';
+import {planningIds,validCategoryProfile} from '../scripts/categoryProfiles.js';
 export const schemaVersion=1;
 export const emptyBooking=()=>({version:schemaVersion,pilgrims:[],generalDetails:null});
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&[Object.prototype,null].includes(Object.getPrototypeOf(x));
@@ -11,7 +12,7 @@ function fieldsValid(kind,record,keys){
   return Object.keys(validate(kind,record).errors).length===0;
 }
 export function validBooking(data){
-  if(!exact(data,['version','pilgrims','generalDetails'])||data.version!==schemaVersion||!Array.isArray(data.pilgrims)||data.pilgrims.length>limit)return false;
+  if(!plain(data)||!((data.version===1&&exact(data,['version','pilgrims','generalDetails']))||(data.version===2&&exact(data,['version','pilgrims','generalDetails','categoryProfiles'])))||!Array.isArray(data.pilgrims)||data.pilgrims.length>limit)return false;
   const g=Object.keys(generalFields),p=Object.keys(pilgrimFields),ids=new Set(),docs=new Set();
   if(data.generalDetails!==null&&(!exact(data.generalDetails,g)||!fieldsValid('general',data.generalDetails,g)))return false;
   for(const record of data.pilgrims){
@@ -20,10 +21,9 @@ export function validBooking(data){
     if(ids.has(record.id)||docs.has(key))return false;
     ids.add(record.id);docs.add(key);
   }
-  return true;
+  return data.version===1||plain(data.categoryProfiles)&&Object.entries(data.categoryProfiles).every(([id,plan])=>planningIds.includes(id)&&validCategoryProfile(id,plan,data.pilgrims));
 }
-// No version conversion is necessary for the existing v1 schema. Unknown versions
-// are rejected rather than guessed or overwritten. Future migrations must be explicit.
+// Preserve v1 until the user saves a category profile; v2 is explicitly validated.
 export function decodeBooking(raw){
   if(raw===undefined)return emptyBooking();
   if(!validBooking(raw))throw new Error('STORAGE_SCHEMA_INVALID');

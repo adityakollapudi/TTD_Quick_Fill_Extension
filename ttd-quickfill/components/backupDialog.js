@@ -16,7 +16,7 @@ export function openRestore(onSaved){
       const selected=file.files[0];if(!selected||selected.size>maxBackupBytes)throw Error('BACKUP_INVALID');
       const parsed=decodeBackup(await selected.text()),snapshot=await captureRestoreState();
       if(seq!==sequence)return;candidate=parsed;expected=snapshot;confirm.disabled=false;
-      status.textContent='Valid backup: '+parsed.pilgrims.length+' pilgrim(s), general details '+(parsed.generalDetails?'present':'absent')+'. Review and confirm replacement.';
+      status.textContent='Valid backup: '+parsed.pilgrims.length+' pilgrim(s), general details '+(parsed.generalDetails?'present':'absent')+', '+Object.keys(parsed.categoryProfiles??{}).length+' category plan(s). Review and confirm replacement.';
     }catch{if(seq===sequence){diagnostic('BACKUP_INVALID');status.textContent='Backup could not be validated. No records changed.';}}
   };
   confirm.onchange=()=>replace.disabled=!candidate||!confirm.checked;

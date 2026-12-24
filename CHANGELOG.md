@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.8.0 - unreleased
+- Add separate local preparation plans for Srivani, Srivari Seva and Group Seva, with a reusable applicant, group members, optional category-specific contact/address and document/photo readiness checklist.
+- Preserve existing shared profiles and legacy backups. Category plans are included in validated backups; deleting or editing referenced pilgrims updates or clears readiness as appropriate.
+- Separate provisional category recognition adapters and applicant/address/file-control metadata from Special Entry Darshan; no new live writing routes, permissions, document access or upload.
+
+## 1.7.0 - unreleased
+- Enable live Quick Paste and Type Assist on the verified Special Entry Darshan details form, alongside existing QuickFill.
+- Guide one selected profile field at a time with highlighted controls, explicit clipboard copy, manual typing/choices, progress, validation, previous/next/skip and mode switching.
+- Mask sensitive values, require an explicit reveal or copy, and clear assistance state upon stop, tab hiding, page change or timeout. Never intercept paste or simulate typing. Unsupported controls remain manual; no new permissions or live routes.
+
+## 1.6.0 - unreleased
+- Verify entered values and available browser validation signals; display per-field results without exposing saved values in the report.
+- Support unique native select choices and isolated, explicitly recognized native radio groups for stored gender and document type; leave unknown controls and unrelated checkboxes manual.
+- Respect country-to-state and proof-to-ID dependencies without accepting replaced controls or incompatible existing identities. Expand known Indian state abbreviations during entry, not in storage.
+- Add a Stop control to the on-page assistant; restart requires explicit confirmation and preserves existing values. No additional live routes or permissions.
+
+## 1.5.0 - unreleased
+- Recognize up to six independent pilgrim rows in tables, explicit groups, indexed fields and semantic row containers.
+- Detect ticket-count mismatches when the booking summary exposes an identifiable count; reject ambiguous row boundaries and invalidate stale row selections after structural changes.
+- Show row recognition diagnostics and distinguish saved profiles from detected form rows. Live filling remains restricted to the verified Special Entry Darshan details route, with explicit profile selection and confirmation.
+
 ## 1.4.11 - 24 December 2026
 - Main extension supports the Special Entry Darshan details form with explicit profile selection and on-page confirmation.
 - Recognize pilgrim and general fields, preserve existing values, and report identity conflicts rather than silently skipping rows.

@@ -1,5 +1,7 @@
 import {validateMapping} from '../scripts/mappingValidator.js';
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const methods={table:'Table rows',group:'Explicit groups',indexed:'Indexed field names',structure:'Individual row containers',single:'Single pilgrim',none:'Not recognized'};
+const issues={'no-rows':'No independently identifiable pilgrim rows.','ambiguous':'Ambiguous or incomplete row boundaries; review manually.','row-limit':'More than six rows; QuickFill is unavailable.','ticket-count-mismatch':'Ticket count differs from detected rows; QuickFill is unavailable.','ticket-count-ambiguous':'Ticket count could not be uniquely recognized.'};
 const statuses={outside:'Open the official TTD portal',unsupported:'Official portal · booking category not recognized',
  waiting:'Booking page detected · waiting for details form',partial:'Partial form structure detected',
  form:'Booking form structure detected',unavailable:'Connection unavailable. Click Refresh to retry.',
@@ -20,10 +22,12 @@ export function integrationStatus(report,booking) {
   <p role="status">${esc(status)}</p>
   ${report?.category?'<p>Category: '+esc(report.category)+'</p>':''}
   ${report?.website?`<dl><dt>Saved pilgrims</dt><dd>${stats.saved}</dd><dt>Detected rows</dt><dd>${stats.rows}</dd>
-  <dt>General fields</dt><dd>${stats.g}</dd><dt>Pilgrim fields</dt><dd>${stats.p}</dd><dt>Mapping confidence</dt><dd>${stats.confidence}%</dd><dt>Unresolved fields</dt><dd>${stats.missing}</dd></dl>`:'<p>Only the official HTTPS portal is inspected.</p>'}
+  ${report.rowInfo?`<dt>Row recognition</dt><dd>${esc(methods[report.rowInfo.strategy])}</dd><dt>Tickets on form</dt><dd>${report.rowInfo.expectedRows??'Not detected'}</dd>`:''}
+  <dt>General fields</dt><dd>${stats.g}</dd><dt>Pilgrim fields</dt><dd>${stats.p}</dd><dt>Mapping confidence</dt><dd>${stats.confidence}%</dd><dt>Unresolved fields</dt><dd>${stats.missing}</dd></dl>${issues[report.rowInfo?.issue]?`<p role="status">${esc(issues[report.rowInfo.issue])}</p>`:''}`:'<p>Only the official HTTPS portal is inspected.</p>'}
   ${report?.status==='form'||report?.status==='partial'?`<p class="muted">Detected structure is provisional; review the field list and results.</p>
-  <p>${stats.complete?'Candidate mapping complete':'Mapping incomplete'}${stats.mismatch?' · passenger count mismatch':''}</p>
+  <p>${report.id==='special'?(stats.complete?'Candidate mapping complete':'Mapping incomplete'):'Read-only candidate mapping; not a verified category schema'}${stats.mismatch?' · passenger count mismatch':''}</p>
   <details><summary>Inspect detected fields</summary><strong>Seva selection (metadata only)</strong>${report.selection?.length?fields(report.selection):'<p>No selection fields recognized.</p>'}<strong>General details</strong>${fields(report.general||[])}
+  ${report.categoryInfo?`<strong>Applicant fields (metadata only)</strong>${fields(report.categoryInfo.applicant)}<strong>Address fields (metadata only)</strong>${fields(report.categoryInfo.address)}<p>Visible file controls: ${report.categoryInfo.fileControls}. Select any requested files manually.</p>`:''}
   ${stats.order.map(r=>'<strong>Row '+r.row+(r.savedIndex?' → saved pilgrim '+r.savedIndex:' · unassigned')+'</strong>'+fields(r.fields)).join('')}</details>`:''}
   <p class="muted">Recognition is read-only. Only an explicit supported Special Entry Darshan QuickFill action can enter details; nothing is submitted by the extension.</p></section>`;
 }

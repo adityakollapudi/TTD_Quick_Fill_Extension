@@ -25,7 +25,7 @@ export function openEditor(action,record,refresh){
   const form=dialog.querySelector('form'),alert=form.querySelector('[role=alert]'),cancel=form.querySelector('#cancel');
   cancel.onclick=()=>dialog.close();dialog.onclose=()=>{for(const e of form.querySelectorAll('input'))e.value='';dialog.remove();};
   if(removal){
-    form.querySelector('#question').textContent=action==='delete'?'Remove this pilgrim from every booking category? General details will stay saved.':'This removes all pilgrims and general details across all categories. Preferences remain saved.';
+    form.querySelector('#question').textContent=action==='delete'?'Remove this pilgrim from every booking category? General details will stay saved.':'This removes all pilgrims, general details and category preparation plans. Preferences remain saved.';
   }else{
     for(const key of Object.keys(fields)){
       const input=form.elements.namedItem(key);input.value=record?.[key]??(key==='country'?'India':'');input.required=key!=='gothram';input.setAttribute('aria-describedby','error-'+key);

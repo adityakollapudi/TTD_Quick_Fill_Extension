@@ -6,12 +6,12 @@
   let timer,signature,active=false;
   const scan=()=>f.detect(document,location.href);
   const options={subtree:true,childList:true,characterData:true,attributes:true,
-    attributeFilter:['hidden','aria-hidden','aria-disabled','aria-required','aria-label','aria-labelledby','required','role','name','id','type','disabled','readonly','class','style']};
-  function scope(){
+    attributeFilter:['hidden','aria-hidden','aria-disabled','aria-required','aria-label','aria-labelledby','required','role','name','id','type','disabled','readonly','class','style','formcontrolname','placeholder','autocomplete','label','for','data-passenger-row','colspan','rowspan']};
+  function scope(id){
     observer.disconnect();
     if(!active)return;
-    const general=f.section(document,['general details']),pilgrim=f.section(document,['pilgrim details','passenger details']);
-    const sections=[general,pilgrim,f.section(document,['seva details','darshan details'])].filter(Boolean);
+    const adapter=globalThis.TTDCategoryAdapters.get(id);const general=adapter?f.section(document,adapter.general):null,pilgrim=adapter?f.section(document,adapter.members):null;
+    const sections=[...new Set([general,pilgrim,adapter?f.section(document,adapter.selection):null,adapter?.applicant.length?f.section(document,adapter.applicant):null,adapter?.address.length?f.section(document,adapter.address):null,id==='special'?f.ticketSummary(document).section:null].filter(Boolean))];
     const main=document.querySelector('main,[role="main"]')||document.body;
     // Discovery watches child changes only until sections exist. Once recognized,
     // expensive attribute/text monitoring is limited to sections, headings and their ancestry.
@@ -26,7 +26,7 @@
   function publish(){
     if(!active)return;
     try{const next=scan(),key=JSON.stringify(next);
-      scope();
+      scope(next.id);
       if(key!==signature){signature=key;chrome.runtime.sendMessage({type:'ttd:changed'}).catch(()=>{});}
     }catch{/* The explicit worker probe reports a fixed diagnostic code. */}
   }
@@ -52,6 +52,6 @@
   }
   window.addEventListener('pagehide',stop);window.addEventListener('pageshow',start);
   globalThis.TTDContentCleanup=()=>{stop();window.removeEventListener('pagehide',stop);window.removeEventListener('pageshow',start);};
-  globalThis.TTDContentProtocol=11;
+  globalThis.TTDContentProtocol=15;
   start();
 })();
