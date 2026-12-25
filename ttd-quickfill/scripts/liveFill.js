@@ -1,4 +1,4 @@
-// User-triggered Special Entry Darshan data-entry only. No automatic booking,
+// User-triggered data-entry on supported details routes only. No automatic booking,
 // queue, verification, payment, or submission interaction.
 (()=>{
  try{globalThis.TTDLiveFillCleanup?.();}catch{}
@@ -10,15 +10,18 @@
  let pending=null;
  function stage(request,checkOnly=false){
   const guided=!checkOnly&&m.sedAssist(request),mode=request?.type==='ttd:sed-quickpaste'?'quickpaste':'typeassist';
-  if(filling||!m.sed(location.href)||window.top!==window||(!checkOnly&&!guided&&!m.sedFill(request)))return {status:'unavailable'};
-  const initial=snapshot(),original=checkOnly?null:plan(initial,request);
-  if(!initial||(!checkOnly&&!original))return {status:'changed'};
+  if(filling||!m.liveRoute(location.href)||(!checkOnly&&m.liveCategory(location.href)!==request?.mapping?.id)||window.top!==window||(!checkOnly&&!guided&&!m.sedFill(request)))return {status:'unavailable'};
+  const initial=snapshot();
+  if(!checkOnly&&initial&&m.sameFormStructure(initial.report,request.mapping))request={...request,mapping:initial.report};
+  const original=checkOnly?null:plan(initial,request);
+  if(!initial)return {status:'changed',reason:'snapshot'};
+  if(!checkOnly&&!original)return {status:'changed',reason:!m.sameReport(initial.report,request.mapping)?'stage-mapping':initial.rows.length!==request.pilgrims.length?'stage-row-count':'stage-controls'};
   pending?.();
   const host=document.createElement('div');host.style.cssText='position:fixed;left:16px;bottom:16px;z-index:2147483647;';
   const root=host.attachShadow({mode:'closed'});
   const card=document.createElement('div');card.style.cssText='font:14px system-ui;background:#fff;color:#31252a;border:1px solid #8c253d;border-radius:12px;padding:16px;width:280px;box-shadow:0 4px 20px #0003';
   const title=document.createElement('strong');title.textContent='TTD QuickFill';
-  const message=document.createElement('p');message.textContent=checkOnly?'Check the recognized choice controls without selecting any values.':guided?'Guide the selected profiles one field at a time. You enter each value yourself. Existing conflicting values stop guidance for that row. Nothing will be submitted.':'QuickFill enters supported blank fields. Select any unsupported Gender or Photo ID Proof manually to match the saved pilgrim. Conflicting existing values stop that row. Nothing will be submitted.';
+  const message=document.createElement('p');message.textContent=checkOnly?'Check the recognized choice controls without selecting any values.':guided?'Guide the selected profiles one field at a time. Quick Paste copies a value for you to paste with Ctrl+V; Type Assist guides manual entry. Use QuickFill for automatic supported field entry. Existing conflicting values stop guidance for that row. Nothing will be submitted.':'QuickFill enters supported blank fields. Select any unsupported Gender or Photo ID Proof manually to match the saved pilgrim. Conflicting existing values stop that row. Nothing will be submitted.';
   const start=document.createElement('button');start.type='button';start.textContent=checkOnly?'Check menus':guided?'Start '+(mode==='quickpaste'?'Quick Paste':'Type Assist'):'Fill selected details';start.style.cssText='background:#84243a;color:white;border:0;border-radius:6px;padding:10px;cursor:pointer;font:inherit';
   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Close';cancel.style.cssText='margin-left:8px;background:white;color:#84243a;border:1px solid #84243a;border-radius:6px;padding:9px;cursor:pointer;font:inherit';
   let running=false,cancelled=false,guidedCleanup=null;
@@ -39,11 +42,11 @@
     if(checkOnly){const checks=await inspectChoices(()=>cancelled);message.textContent=checks.length?checks.map(x=>`Row ${x.row} ${x.property==='gender'?'Gender':'Photo ID Proof'}: ${x.code}`).join(' · '):'Dropdown check unavailable.';}
     else {
       const next=snapshot(),{matchesControl}=await import(chrome.runtime.getURL('scripts/fieldValidator.js'));
-      const refreshed=reconcileManualChoices(original,next,request,matchesControl);
+      const refreshed=reconcileStructure(original,next,request)||(!guided?reconcileManualChoices(original,next,request,matchesControl):null);
       if(!refreshed){message.textContent='Form changed or the selected proof does not match the saved profile. Reopen QuickFill and review.';return;}
       if(guided){
        const {mountGuided}=await import(chrome.runtime.getURL('scripts/guidedAssist.js'));
-       const guard=()=>!cancelled&&!document.hidden&&window.top===window&&m.sed(location.href)&&!!reconcileManualChoices(original,snapshot(),refreshed,matchesControl);
+       const guard=()=>!cancelled&&!document.hidden&&window.top===window&&m.liveCategory(location.href)===refreshed.mapping.id&&!!reconcileStructure(original,snapshot(),refreshed);
        if(!guard()){close();return;}
        guidedCleanup=mountGuided({root,card,host,work:original,mode,guard,visible:f.visible,close});
        if(cancelled){guidedCleanup?.();guidedCleanup=null;}
@@ -66,8 +69,9 @@
  }
  function snapshot(){
   const report=m.report(f.detect(document,location.href));
-  if(!m.sed(location.href)||report?.id!=='special'||report.status!=='form'||!report.verifiedRoute)return null;
-  const general=f.section(document,['general details']),pilgrim=f.section(document,['pilgrim details','passenger details']);
+  if(!m.liveRoute(location.href)||report?.id!==m.liveCategory(location.href)||report.status!=='form'||!report.verifiedRoute)return null;
+  const shared=report.id==='arjitha';
+  const general=f.section(document,['general details'],shared),pilgrim=f.section(document,['pilgrim details','passenger details'],shared);
   if(!general||!pilgrim||general===pilgrim||general.contains(pilgrim)||pilgrim.contains(general))return null;
   return {report,general:f.mapControls(general,f.general,()=>null,true),rows:f.rows(pilgrim,true,true)};
  }
@@ -97,16 +101,23 @@
   const refreshed={...request,mapping},candidate=plan(next,refreshed);
   return candidate&&sameControls(candidate,original)?refreshed:null;
  }
+ function reconcileStructure(original,next,request){
+  if(!original||!next||!request||!m.sameFormStructure(request.mapping,next.report))return null;
+  const refreshed={...request,mapping:next.report},candidate=plan(next,refreshed);
+  return candidate&&sameControls(candidate,original)?refreshed:null;
+ }
  function sameControls(a,b){return a.all.length===b.all.length&&a.all.every((x,i)=>{
   const previous=b.all[i],now=x.elements??[x.element],before=previous.elements??[previous.element];
   return x.element===previous.element&&now.length===before.length&&now.every((e,j)=>e===before[j]&&f.visible(e));
  });}
  async function fill(request,{isCancelled=()=>false,onProgress=()=>{}}={}){
   if(filling)return {status:'busy',done:0,total:0};
-  if(!m.sedFill(request)||!m.sed(location.href)||window.top!==window)return {status:'unavailable',done:0,total:0};
+  if(!m.sedFill(request)||m.liveCategory(location.href)!==request.mapping.id||window.top!==window)return {status:'unavailable',done:0,total:0};
   filling=true;
   try{
-   const initial=snapshot(),work=plan(initial,request);
+   const initial=snapshot();
+   if(initial&&m.sameFormStructure(initial.report,request.mapping))request={...request,mapping:initial.report};
+   const work=plan(initial,request);
    if(!work)return {status:'changed',reason:initial?'field-plan':'snapshot',done:0,total:0};
    const total=generalKeys.length+pilgrimKeys.length*work.rows.length;
    const {populateLive,supportedControl,ttdChoice,populateTtdChoice,radioChoice,populateRadio}=await import(chrome.runtime.getURL('scripts/quickFill.js'));
@@ -115,7 +126,7 @@
    const unlock=new Set();
    let unlockState=false;
    const current=(checkCancel=true)=>{
-    if(checkCancel&&isCancelled()||document.hidden||!m.sed(location.href)||window.top!==window)return false;
+    if(checkCancel&&isCancelled()||document.hidden||!m.liveRoute(location.href)||window.top!==window)return false;
     const snap=snapshot();if(!snap)return false;
     // The precise, documented dependency: selecting Photo ID Proof may enable
     // that same row's ID number. All other mapping changes still stop entry.
@@ -130,7 +141,10 @@
       const country=work.general.find(x=>x.property==='country'),before=mapping.general.find(x=>x.property==='state'),after=snap.report.general.find(x=>x.property==='state');
       if(country&&matchesControl(country)&&!fieldInvalid(country)&&before?.confidence>=80&&before.available===false&&after?.available===true)before.available=true;
     }
-    const next=plan(snap,{...request,mapping});
+    // Availability alone can change on a recognized row after focus or
+    // dependent choices. Only accept the same actual controls; individual
+    // write helpers still reject disabled, readonly and conflicting values.
+    const next=plan(snap,{...request,mapping:m.sameFormStructure(request.mapping,snap.report)?snap.report:mapping});
     return !!next&&sameControls(next,work);
    };
    const outcomes=new Map();
@@ -218,6 +232,6 @@
   }
   return checks;
  }
- globalThis.TTDLiveFill=Object.freeze({fill,inspectChoices,stage});
+ globalThis.TTDLiveFill=Object.freeze({fill,inspectChoices,stage,reconcileStructure});
  globalThis.TTDLiveFillCleanup=()=>{pending?.();};
 })();

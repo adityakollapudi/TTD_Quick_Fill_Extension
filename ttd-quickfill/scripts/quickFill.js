@@ -101,10 +101,12 @@ export function ttdChoiceCheck(field){
   if(!config||!e?.isConnected)return 'missing-control';
   if(!e.matches('input.floating-input[readonly][autocomplete="off"]'))return 'input-shape';
   if(e.matches(':disabled,[aria-disabled="true"]'))return 'disabled';
-  if(e.getAttribute('name')!==config.name&&globalThis.TTDRecognition?.indexedIdentity?.(e)?.property!==field.property)return 'name-mismatch';
+  const category=globalThis.TTDMessages?.liveCategory(e.ownerDocument?.location?.href);
+  if(!category)return 'route-mismatch';
+  const name=e.getAttribute('name');
+  const sevaProof=category==='arjitha'&&field.property==='idProofType'&&name==='idType';
+  if(name!==config.name&&!sevaProof&&globalThis.TTDRecognition?.indexedIdentity?.(e)?.property!==field.property)return 'name-mismatch';
   if(e.getAttribute('label')!==config.label)return 'label-mismatch';
-  try{const url=new URL(e.ownerDocument.location.href);if(url.origin!=='https://ttdevasthanams.ap.gov.in'||url.pathname!=='/pilgrim-details'||
-    !['from','flow','flowIdentifier'].every(k=>url.searchParams.getAll(k).length===1&&url.searchParams.get(k)==='sed'))return 'route-mismatch';}catch{return 'route-mismatch';}
   const wrapper=e.parentElement;
   if(!wrapper||wrapper.querySelectorAll('input,select,textarea,[role="combobox"]').length!==1)return 'wrapper-mismatch';
   return 'ready';

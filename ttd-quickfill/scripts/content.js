@@ -10,8 +10,8 @@
   function scope(id){
     observer.disconnect();
     if(!active)return;
-    const adapter=globalThis.TTDCategoryAdapters.get(id);const general=adapter?f.section(document,adapter.general):null,pilgrim=adapter?f.section(document,adapter.members):null;
-    const sections=[...new Set([general,pilgrim,adapter?f.section(document,adapter.selection):null,adapter?.applicant.length?f.section(document,adapter.applicant):null,adapter?.address.length?f.section(document,adapter.address):null,id==='special'?f.ticketSummary(document).section:null].filter(Boolean))];
+    const adapter=globalThis.TTDCategoryAdapters.get(id);const general=adapter?f.section(document,adapter.general,id==='arjitha'):null,pilgrim=adapter?f.section(document,adapter.members,id==='arjitha'):null;
+    const sections=[...new Set([general,pilgrim,adapter?f.section(document,adapter.selection):null,adapter?.applicant.length?f.section(document,adapter.applicant):null,adapter?.address.length?f.section(document,adapter.address):null,adapter?.live?f.ticketSummary(document,id).section:null,id==='arjitha'?f.ticketSummary(document,id,'tickets').section:null].filter(Boolean))];
     const main=document.querySelector('main,[role="main"]')||document.body;
     // Discovery watches child changes only until sections exist. Once recognized,
     // expensive attribute/text monitoring is limited to sections, headings and their ancestry.
@@ -35,7 +35,7 @@
   const respond=(message,sender,sendResponse)=>{
     if(!active||!m.worker(sender,chrome.runtime.id,chrome.runtime.getURL('')))return;
     if(m.request(message,'ttd:scan')){sendResponse(scan());return;}
-    if(m.sedFill(message)&&m.sed(location.href)&&globalThis.TTDLiveFill){
+    if(m.sedFill(message)&&m.liveCategory(location.href)===message.mapping.id&&globalThis.TTDLiveFill){
       globalThis.TTDLiveFill.fill(message).then(sendResponse,()=>sendResponse({status:'unavailable',done:0,total:0}));return true;
     }
   };
@@ -52,6 +52,6 @@
   }
   window.addEventListener('pagehide',stop);window.addEventListener('pageshow',start);
   globalThis.TTDContentCleanup=()=>{stop();window.removeEventListener('pagehide',stop);window.removeEventListener('pageshow',start);};
-  globalThis.TTDContentProtocol=15;
+  globalThis.TTDContentProtocol=21;
   start();
 })();

@@ -11,7 +11,7 @@ async function sameTab(tab){const [current]=await chrome.tabs.query({active:true
 // page reload, personal values or booking actions are involved in this probe.
 function probe(){
  const f=globalThis.TTDRecognition;
- if(globalThis.TTDContentProtocol!==15||!f?.detect||!globalThis.TTDMessages||!globalThis.TTDLiveFill)return {state:'missing'};
+ if(globalThis.TTDContentProtocol!==21||!f?.detect||!globalThis.TTDMessages||!globalThis.TTDLiveFill)return {state:'missing'};
  try{return {state:'ok',report:f.detect(document,location.href)};}catch{return {state:'scan-error'};}
 }
 async function getForm(tab){
@@ -30,12 +30,16 @@ async function getForm(tab){
  const report=m.report(entry.result.report);
  return report?{status:'connected',report,documentId:entry.documentId}:{status:'unsupported-metadata'};
 }
-async function performFill(request){
- if(globalThis.TTDContentProtocol!==15||!globalThis.TTDMessages?.sed(location.href)||!(globalThis.TTDMessages.sedFill(request)||globalThis.TTDMessages.sedAssist(request)))return {status:'changed',reason:'protocol',done:0,total:0};
+async function performFill(serialized){
+ let request;
+ try{request=JSON.parse(serialized);}catch{return {status:'changed',reason:'protocol-payload',done:0,total:0};}
+ if(globalThis.TTDContentProtocol!==21)return {status:'changed',reason:'protocol-version',done:0,total:0};
+ if(globalThis.TTDMessages?.liveCategory(location.href)!==request.mapping?.id)return {status:'changed',reason:'protocol-route',done:0,total:0};
+ if(!(globalThis.TTDMessages.sedFill(request)||globalThis.TTDMessages.sedAssist(request)))return {status:'changed',reason:'protocol-payload',done:0,total:0};
  return globalThis.TTDLiveFill.stage(request);
 }
 async function inspectChoices(){
- if(!globalThis.TTDMessages?.sed(location.href))return [];
+ if(!globalThis.TTDMessages?.liveRoute(location.href))return [];
  return globalThis.TTDLiveFill?.stage(null,true)??{status:'unavailable'};
 }
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
@@ -47,7 +51,7 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   if(!await protection)return {status:'storage-unavailable'};
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   if(!Number.isInteger(tab?.id)||!m.origin(tab.url))return {website:false,status:'outside'};
-  if((fill||inspect)&&!m.sed(tab.url))return {status:'outside'};
+  if((fill&&m.liveCategory(tab.url)!==message.mapping.id)||(inspect&&!m.liveRoute(tab.url)))return {status:'outside'};
   const found=await getForm(tab);
   if(found.status!=='connected')return {status:found.status};
   if(inspect){
@@ -57,10 +61,15 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
    return {status:entry?.result?.status==='prepared'?'prepared':'unavailable'};
   }
   if(!fill)return found.report;
-  if(!await sameTab(tab)||!m.sameReport(found.report,message.mapping))return {status:'changed',reason:'rescan'};
-  // Bind entry to the scanned document where supported (otherwise frame zero).
+  if(!await sameTab(tab))return {status:'changed',reason:'active-tab'};
+  if(!m.sameFormStructure(found.report,message.mapping))return {status:'changed',reason:'rescan'};
+  const fresh={...message,mapping:found.report};
+ if(!(m.sedFill(fresh)||m.sedAssist(fresh)))return {status:'changed',reason:'worker-payload'};
+  // Transport as JSON text: scripting argument conversion can omit explicit null
+ // members. The strict report requires nullable count metadata to round-trip.
+ // Bind entry to the scanned document where supported (otherwise frame zero).
   const target=found.documentId?{tabId:tab.id,documentIds:[found.documentId]}:top(tab.id);
-  try{const [entry]=await chrome.scripting.executeScript({target,world:'ISOLATED',func:performFill,args:[message]});return entry?.result??{status:'unavailable'};}
+  try{const [entry]=await chrome.scripting.executeScript({target,world:'ISOLATED',func:performFill,args:[JSON.stringify(fresh)]});return entry?.result??{status:'unavailable'};}
   catch{return {status:'unavailable'};}
  })().then(reply,()=>reply({status:'unavailable'}));return true;
 });

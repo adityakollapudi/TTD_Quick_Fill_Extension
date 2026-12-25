@@ -1,6 +1,6 @@
 # Phase 5 security, privacy and reliability audit (v1.3.0)
 
-This is a source and functional audit, not a penetration test or security certification. Live form writing is limited to an explicit user action on the exact Special Entry Darshan details route with a complete runtime mapping; native controls only, no automatic submission.
+This is a source and functional audit, not a penetration test or security certification. Live form writing is limited to an explicit user action on the exact supported Special Entry Darshan or Arjitha Seva details route with a complete runtime mapping; mapped native controls and recognized dropdowns only, no automatic submission.
 
 ## Initial findings and changes
 
@@ -40,13 +40,13 @@ Chrome local keys:
 - Legacy valid v1 data reads unchanged; no destructive migration. Future version adapters must be explicitly implemented and tested before changes. Invalid data is not auto-deleted: restore a validated backup or explicitly clear booking data.
 
 ## Backup and recovery
-Settings > Export backup / Restore backup opens a dedicated extension tab; it stays available while using the file chooser. Export requires acknowledgement that all records are unencrypted. Backup envelope contains format "ttd-quickfill-backup", version 1 and booking object only. Input limit 64 KiB. Restore validates JSON and checks fields, version, duplicates and record bounds before showing counts; user must check confirmation and choose Replace booking data. The stored snapshot is compared before writing. Import never uploads files; it leaves preferences unchanged. On corrupt or unsupported data export is blocked, but validated restore or confirmed clear is available when secure storage access succeeds. Preserve any existing known-good backup separately.
+Settings > Export backup / Restore backup opens a dedicated extension tab; it stays available while using the file chooser. Export defaults to password protection. Plain JSON exposes all records. Encrypted files use Web Crypto AES-256-GCM with a random 12-byte IV and PBKDF2-SHA256 with 600,000 iterations and a random 16-byte salt. The password cannot be recovered. Encrypted input is limited to 96 KiB. Backup envelope contains format "ttd-quickfill-backup", version 1 and booking object only. Input limit 64 KiB. Restore validates JSON and checks fields, version, duplicates and record bounds before showing counts; user must check confirmation and choose Replace booking data. The stored snapshot is compared before writing. Import never uploads files; it leaves preferences unchanged. On corrupt or unsupported data export is blocked, but validated restore or confirmed clear is available when secure storage access succeeds. Preserve any existing known-good backup separately.
 
 Clear All Booking Data requires a separate explicit confirmation and removes only the booking key. Removing the extension normally removes its local storage; any downloaded backups, device backups, clipboard data or screenshots may remain outside the extension.
 
 ## Security model and limitations
 
-There is no extension-managed encryption. Full values remain in Chrome local storage; anyone with access to the profile, compromised browser/OS, backups or developer tools may access them. Masking is not access control. Never share backup files. A meaningful future encryption feature requires user-held key material or a reviewed OS-backed key design, recovery and threat model; no hardcoded key is introduced. Real TTD form selectors and eligibility checks remain provisional. Live data entry is restricted to explicit user-triggered QuickFill on the supported Special Entry Darshan details form. No CAPTCHA, OTP, payment, queue bypass or submission automation. No independent penetration test, production security guarantee, browser stress benchmark or cross-browser security audit.
+Encryption applies only to protected exports. Full values remain in Chrome local storage; anyone with access to the profile, compromised browser/OS, backups or developer tools may access them. Masking is not access control. Never share backup files. No password or backup key is persisted by QuickFill. Real TTD form selectors and eligibility checks remain provisional. Live data entry is restricted to explicit user-triggered QuickFill on the supported Special Entry Darshan and Arjitha Seva details forms. No CAPTCHA, OTP, payment, queue bypass or submission automation. No independent penetration test, production security guarantee, browser stress benchmark or cross-browser security audit.
 
 References: Chrome developer documentation:
 - https://developer.chrome.com/docs/extensions/reference/api/storage

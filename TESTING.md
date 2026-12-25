@@ -1,5 +1,9 @@
 # Testing TTD QuickFill
 
+## Beta checks
+
+Run node tests/release.mjs from the repository root. Test password export, wrong-password retry, plain import and cancellation with fictional records in a fresh browser profile. Test one, three and six rows. Verify the ZIP separately against source before release.
+
 Run the automated production regression checks from the repository root with Node.js:
 
 ```bash
@@ -11,9 +15,12 @@ node tests/live-sed.mjs
 node tests/security.mjs
 node tests/guided.mjs
 node tests/categories.mjs
+node tests/experience.mjs
 ```
 
 These checks cover storage, popup preferences, recognition, profile matching, field entry, connection handling and security. They use synthetic data and do not submit real bookings.
+
+For 1.9.0, open the setup guide using a fresh extension installation or Settings. Choose Telugu or Hindi and light, dark or system theme; switch back to English, toggle compact layout and larger text, and reload the popup to verify preferences. Use Tab/Shift+Tab, Space and Enter to select controls, and Escape to dismiss a dialog. Confirm profile dropdown values remain unchanged across language switches. On a supported Special Entry Darshan details form, explicitly select three saved profiles in booking order with the checkboxes, swap two rows using the arrows, remove one selection, and ensure assistance stays disabled until each row has a distinct selected profile. A changed form or saved profile list must require fresh assignment. In Restore backup, compare record counts, optionally download the current private backup, and confirm that cancellation leaves data unchanged. Live portal compatibility still requires separate manual verification.
 
 For 1.8.0, save two synthetic family profiles. Open Srivani and select an applicant, then open Group Seva and select a coordinator and a different additional member. Save a category-specific contact/address, reopen the popup, and verify that shared general details and the other category are unchanged. Editing or removing a member clears related readiness flags; removal also removes the reference. Export and restore a private synthetic backup and ensure both plans are preserved. Earlier v1 backups still restore, replacing all existing booking data (including category plans). On unverified categories, inspect detected metadata only; all live assistance buttons must remain disabled. The fixture has a synthetic group layout, not a verified official form.
 

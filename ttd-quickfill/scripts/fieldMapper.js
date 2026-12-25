@@ -43,7 +43,7 @@
     // other field, origin or route from the sensitive-control filter.
     const addressHint=type==='text'&&autocomplete==='password'&&e.matches('input.floating-input')&&
       ((name==='state'&&label==='State')||(name==='country'&&label==='Country'))&&
-      globalThis.TTDMessages?.sed(e.ownerDocument?.location?.href);
+      globalThis.TTDMessages?.liveRoute(e.ownerDocument?.location?.href);
     const metadata=[name,e.id,addressHint?'':autocomplete,e.getAttribute('aria-label'),e.getAttribute('placeholder'),label,
       ...Array.from(e.labels||[],label=>label.textContent)].map(f.normalize).join(' ');
     return !/\b(password|passcode|otp|captcha|card number|credit card|debit card|cvv|payment|verification code|one time code)\b/.test(metadata);
@@ -81,7 +81,7 @@
     return [
       [Array.from(e.labels||[],labelText).join(' '),100],
       [linked,100],[wrapperLabel,96],[e.getAttribute('aria-label'),96],[header,94],
-      [e.matches('input.floating-input')&&globalThis.TTDMessages?.sed(e.ownerDocument?.location?.href)?e.getAttribute('label'):'',96],
+      [e.matches('input.floating-input')&&globalThis.TTDMessages?.liveRoute(e.ownerDocument?.location?.href)?e.getAttribute('label'):'',96],
       ...localLabels(e,container,dictionary).map(label=>[label,94]),
       [indexed&&!indexed.conflict?pilgrim[indexed.property][0]:'',85],
       [e.getAttribute('name'),85],[e.getAttribute('formcontrolname'),85],[e.id,82],[e.getAttribute('placeholder'),82]

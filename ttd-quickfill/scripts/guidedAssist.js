@@ -88,12 +88,13 @@ export function mountGuided({root,card,host,work,mode,guard,visible,close}){
  const progress=make('p','','font-weight:600;margin:12px 0 5px;');progress.setAttribute('role','status');
  const bar=make('progress');bar.max=session.total||1;bar.style.cssText='width:100%;accent-color:#84243a;';bar.setAttribute('aria-label','Verified field progress');
  const heading=make('h3','','font-size:15px;margin:12px 0 6px;');
- const value=make('p','','border:1px solid #e1d1d5;border-radius:8px;padding:10px;background:#faf7f8;overflow-wrap:anywhere;user-select:none;');
+ const value=make('p','','border:1px solid #e1d1d5;border-radius:8px;padding:10px;background:#faf7f8;overflow-wrap:anywhere;user-select:text;');
+ const manualCopy=make('input','','box-sizing:border-box;width:100%;padding:8px;border:1px solid #c9a7ae;border-radius:7px;font:inherit;');manualCopy.type='text';manualCopy.readOnly=true;manualCopy.autocomplete='off';manualCopy.setAttribute('aria-label','Manually copy the current saved value');manualCopy.hidden=true;
  const note=make('p','','font-size:13px;color:#553c44;');note.setAttribute('role','status');
  const message=make('p','','font-size:13px;color:#682134;');message.setAttribute('aria-live','polite');
  const row=()=>make('div','','display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;');
  let revealed=false,revealTimer,eventTimer,idleTimer,watchTimer,disposed=false,copying=false,lastRevision=-1;
- const hide=()=>{revealed=false;clearTimeout(revealTimer);};
+ const hide=()=>{revealed=false;clearTimeout(revealTimer);manualCopy.value='';manualCopy.hidden=true;};
  const turn=fn=>{hide();message.textContent='';fn();render();};
  const focus=()=>{
   if(!session.refresh()||!session.canShow())return false;
@@ -101,22 +102,29 @@ export function mountGuided({root,card,host,work,mode,guard,visible,close}){
   e.scrollIntoView?.({block:'center',inline:'nearest'});e.focus?.({preventScroll:true});position();return doc.activeElement===e;
  };
  const reveal=btn('Show value',()=>{if(!session.refresh()||!session.canShow())return render();revealed=!revealed;clearTimeout(revealTimer);if(revealed)revealTimer=setTimeout(()=>{hide();render();},12000);render();});
- const copy=btn('Copy and focus',async()=>{
+ const copy=btn('Copy and focus (Ctrl+V)',async()=>{
   if(copying)return;copying=true;render();const result=await session.copy();copying=false;
   if(disposed)return;
-  if(result==='copied'){message.textContent=focus()?'Copied. Paste only into the highlighted field if the site allows it.':'Copied. Focus the highlighted field manually before pasting.';}
+  if(result==='copied'){hide();message.textContent=focus()?'Copied. Press Ctrl+V now in the highlighted field.':'Copied. Click the highlighted field, then press Ctrl+V.';}
+  else if(result==='clipboard-unavailable'&&session.canCopy()){
+   // Explicit copy was requested, but the browser denied clipboard writing.
+   // Offer native manual copy inside the closed shadow root, never read the clipboard.
+   hide();manualCopy.value=guidedValue(session.current.field);manualCopy.hidden=false;manualCopy.focus();manualCopy.select();
+   revealTimer=setTimeout(()=>{hide();render();},12000);
+   message.textContent='Clipboard access unavailable. Press Ctrl+C on the selected value, click Focus field, then press Ctrl+V if allowed. Or use Type Assist.';
+  }
   else if(result==='clipboard-unavailable')message.textContent='Clipboard unavailable. Switch to Type Assist and type the value.';
   else if(result==='changed-after-copy')message.textContent='The field changed after copying. Do not paste; the clipboard may still contain the copied value.';
   else message.textContent='Copy unavailable for this field. Review the form.';
   render();
  });
- const focusBtn=btn('Focus field',()=>{if(!focus())message.textContent='Field unavailable. Review the form.';render();});
+ const focusBtn=btn('Focus field',()=>{if(!focus())message.textContent='Field unavailable. Review the form.';else if(!manualCopy.hidden){hide();message.textContent='Press Ctrl+V in the highlighted field if you copied the value.';}render();});
  const check=btn('Check / next',()=>turn(()=>session.check()));
  const prev=btn('Previous',()=>turn(()=>session.navigate(-1))),next=btn('Next',()=>turn(()=>session.navigate(1))),skip=btn('Skip',()=>turn(()=>session.skip()));
  const toggle=btn('Switch to Type Assist',()=>turn(()=>session.setMode(session.mode==='quickpaste'?'typeassist':'quickpaste')));
  const stop=btn('Stop',()=>close());
  const actions=row();actions.append(reveal,copy,focusBtn,check);const nav=row();nav.append(prev,next,skip,toggle,stop);
- card.append(title,progress,bar,heading,value,note,message,actions,nav,make('p','System clipboard contents may persist or sync outside the extension. Nothing is submitted.','font-size:12px;color:#69616a;'));
+ card.append(title,progress,bar,heading,value,note,message,manualCopy,actions,nav,make('p','System clipboard contents may persist or sync outside the extension. Nothing is submitted.','font-size:12px;color:#69616a;'));
  const target=make('div','','position:fixed;pointer-events:none;border:3px solid #b25331;border-radius:5px;box-shadow:0 0 0 3px #fbc8a1;box-sizing:border-box;display:none;');root.append(target);
  function position(){
   const e=session.canShow()?session.current.field.element:null;if(!e?.isConnected||!visible(e)){target.style.display='none';return;}
@@ -125,16 +133,17 @@ export function mountGuided({root,card,host,work,mode,guard,visible,close}){
   const r={left,top,right,bottom,width:right-left,height:bottom-top};if(r.bottom<0||r.top>win.innerHeight||r.right<0||r.left>win.innerWidth){target.style.display='none';return;}
   Object.assign(target.style,{display:'block',left:(r.left-3)+'px',top:(r.top-3)+'px',width:(r.width+6)+'px',height:(r.height+6)+'px'});
  }
- const descriptions={ready:'Enter the saved value in the highlighted field.',choice:'Select the matching option manually; clipboard entry is not used for this control.',mismatch:'The current value does not match. Review and correct it manually.',matched:'Value matches. Move to the next field.',dependency:'Complete the matching country or photo ID proof first.',manual:'This control cannot be guided reliably. Complete it manually.',unresolved:'No reliable mapping. Complete this field manually.',skipped:'Skipped. Use Previous or Next to revisit.', 'validation-error':'The value matches but the browser reports an error. Review the page validation.', 'identity-conflict':'Another value in this pilgrim row conflicts. Review the selected profile before continuing.', 'existing-conflict':'An existing value conflicts. It will not be overwritten; review the profile manually.'};
+ const descriptions={ready:'Quick Paste copies a value; it does not enter it automatically. Click Copy and focus, then press Ctrl+V.',choice:'Select the matching option manually; clipboard entry is not used for this control.',mismatch:'The current value does not match. Review and correct it manually.',matched:'Value matches. Move to the next field.',dependency:'Complete the matching country or photo ID proof first.',manual:'This control cannot be guided reliably. Complete it manually.',unresolved:'No reliable mapping. Complete this field manually.',skipped:'Skipped. Use Previous or Next to revisit.', 'validation-error':'The value matches but the browser reports an error. Review the page validation.', 'identity-conflict':'Another value in this pilgrim row conflicts. Review the selected profile before continuing.', 'existing-conflict':'An existing value conflicts. It will not be overwritten; review the profile manually.'};
  function render(){
   if(disposed)return;
   if(!host.isConnected||!session.refresh()){value.textContent='';close();return;}
   if(lastRevision!==session.revision){hide();lastRevision=session.revision;}
+  if(!session.canCopy()){manualCopy.value='';manualCopy.hidden=true;}
   const item=session.current;title.textContent=session.mode==='quickpaste'?'TTD Quick Paste':'TTD Type Assist';
   progress.textContent=`${session.done}/${session.total} fields verified`;bar.value=session.done;
   heading.textContent=item?`${item.row?'Pilgrim '+item.row:'General Details'} · ${labels[item.property]}`:session.done===session.total?'All fields match':'Review remaining fields manually';
   value.textContent=session.display(revealed);value.hidden=!session.canShow();
-  note.textContent=item?(descriptions[item.status]??'Review this field.')+(session.mode==='quickpaste'&&item.status==='choice'?' Type Assist is recommended for choices.':''):session.done===session.total?'Review every field and continue on the official page yourself.':'Some fields remain unresolved, skipped, dependent or conflicting. Use Next to inspect them or finish manually.';
+  note.textContent=item?(item.status==='ready'&&session.mode==='typeassist'?'Type the saved value in the highlighted field.':descriptions[item.status]??'Review this field.')+(session.mode==='quickpaste'&&item.status==='choice'?' Type Assist is recommended for choices.':''):session.done===session.total?'Review every field and continue on the official page yourself.':'Some fields remain unresolved, skipped, dependent or conflicting. Use Next to inspect them or finish manually.';
   reveal.hidden=!session.canShow()||!privateFields.has(item?.property);reveal.textContent=revealed?'Hide value':'Show value';
   copy.hidden=session.mode!=='quickpaste';copy.disabled=copying||!session.canCopy();focusBtn.disabled=!session.canShow();check.disabled=!item;skip.disabled=!item;
   prev.disabled=session.index===0;next.disabled=session.index===session.total-1;
@@ -143,12 +152,21 @@ export function mountGuided({root,card,host,work,mode,guard,visible,close}){
  function touch(){clearTimeout(idleTimer);idleTimer=setTimeout(close,5*60*1000);}
  function entryEvent(e){
   if(!e.isTrusted||!session.entries.some(x=>x.field&&(x.field.elements??[x.field.element]).includes(e.target)))return;
-  touch();clearTimeout(eventTimer);const advance=e.type!=='input',revision=session.revision;
-  eventTimer=setTimeout(()=>{if(disposed)return;if(advance&&revision===session.revision&&session.current?.field&&(session.current.field.elements??[session.current.field.element]).includes(e.target))session.check();render();},180);
+  touch();clearTimeout(eventTimer);const revision=session.revision;
+  eventTimer=setTimeout(()=>{
+   if(disposed)return;
+   // A native paste emits input before change/blur. Advance after the field
+   // matches and passes validation, without intercepting the paste or copying again.
+   if(revision===session.revision&&session.current?.field&&(session.current.field.elements??[session.current.field.element]).includes(e.target)){
+    const before=session.revision;session.check();
+    if(session.revision!==before)message.textContent='Field verified. Continue with the next field.';
+   }
+   render();
+  },180);
  }
  const hidden=()=>{if(doc.hidden)close();};
  for(const event of ['input','change','focusout'])doc.addEventListener(event,entryEvent,true);
  doc.addEventListener('visibilitychange',hidden);win.addEventListener('scroll',position,true);win.addEventListener('resize',position);
  watchTimer=setInterval(render,1000);touch();render();
- return ()=>{if(disposed)return;disposed=true;hide();clearTimeout(eventTimer);clearTimeout(idleTimer);clearInterval(watchTimer);session.stop();value.textContent='';target.remove();for(const event of ['input','change','focusout'])doc.removeEventListener(event,entryEvent,true);doc.removeEventListener('visibilitychange',hidden);win.removeEventListener('scroll',position,true);win.removeEventListener('resize',position);};
+ return ()=>{if(disposed)return;disposed=true;hide();clearTimeout(eventTimer);clearTimeout(idleTimer);clearInterval(watchTimer);session.stop();value.textContent='';manualCopy.value='';manualCopy.hidden=true;target.remove();for(const event of ['input','change','focusout'])doc.removeEventListener(event,entryEvent,true);doc.removeEventListener('visibilitychange',hidden);win.removeEventListener('scroll',position,true);win.removeEventListener('resize',position);};
 }

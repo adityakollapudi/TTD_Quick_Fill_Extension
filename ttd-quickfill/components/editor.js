@@ -1,11 +1,12 @@
 import {generalFields,pilgrimFields,proofs,genders} from '../scripts/validation.js';
 import * as storage from '../storage/storage.js';
 import {notify} from '../scripts/common.js';
+import {localizeStatic,t} from '../scripts/uiLocale.js';
 const options={gender:genders,idProofType:proofs};
 const types={age:'number',idProofNumber:'password',mobileNumber:'password',email:'password'};
 function field([key,label]){
   const type=types[key]||'text';
-  const control=options[key]?`<select name="${key}"><option value="">Choose.</option>${options[key].map(v=>'<option>'+v+'</option>').join('')}</select>`:
+  const control=options[key]?`<select name="${key}"><option value="">Choose.</option>${options[key].map(v=>'<option value="'+v+'">'+v+'</option>').join('')}</select>`:
     `<input autocomplete="off" name="${key}" type="${type}" ${type==='password'?'data-secret="true"':''} maxlength="150">`;
   return `<label>${label}${key==='gothram'?' (optional)':''}${control}<small class="danger" id="error-${key}"></small></label>`;
 }
@@ -21,7 +22,7 @@ export function openEditor(action,record,refresh){
   <div class="editor-fields">${Object.entries(fields).map(field).join('')}</div><button type="button" id="reveal">Show sensitive values</button>`}
   <p role="alert" class="danger"></p><div class="controls"><button type="button" id="cancel">Cancel</button>
   ${removal?'':'<button type="button" id="empty">Clear form</button>'}<button class="primary" type="submit">${removal?'Delete':'Save'}</button></div></form>`;
-  document.body.append(dialog);
+  document.body.append(dialog);localizeStatic(dialog);
   const form=dialog.querySelector('form'),alert=form.querySelector('[role=alert]'),cancel=form.querySelector('#cancel');
   cancel.onclick=()=>dialog.close();dialog.onclose=()=>{for(const e of form.querySelectorAll('input'))e.value='';dialog.remove();};
   if(removal){
@@ -31,8 +32,8 @@ export function openEditor(action,record,refresh){
       const input=form.elements.namedItem(key);input.value=record?.[key]??(key==='country'?'India':'');input.required=key!=='gothram';input.setAttribute('aria-describedby','error-'+key);
     }
     const reveal=form.querySelector('#reveal'),secrets=[...form.querySelectorAll('[data-secret]')];
-    reveal.onclick=()=>{const showing=secrets.some(e=>e.type==='text');for(const input of secrets)input.type=showing?'password':'text';reveal.textContent=showing?'Show sensitive values':'Hide sensitive values';};
-    form.querySelector('#empty').onclick=()=>{form.reset();if(general)form.elements.namedItem('country').value='India';for(const input of secrets)input.type='password';reveal.textContent='Show sensitive values';showErrors({});};
+    reveal.onclick=()=>{const showing=secrets.some(e=>e.type==='text');for(const input of secrets)input.type=showing?'password':'text';reveal.textContent=t(showing?'Show sensitive values':'Hide sensitive values');};
+    form.querySelector('#empty').onclick=()=>{form.reset();if(general)form.elements.namedItem('country').value='India';for(const input of secrets)input.type='password';reveal.textContent=t('Show sensitive values');showErrors({});};
   }
   function showErrors(errors){
     alert.textContent='';

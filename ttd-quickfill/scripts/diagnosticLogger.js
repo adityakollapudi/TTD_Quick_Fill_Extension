@@ -7,6 +7,6 @@ export function diagnostic(code){
   }
 }
 export function diagnosticReport(version){
-  const safeVersion=/^\d+\.\d+\.\d+$/.test(version)?version:'unknown';
+  const safeVersion=/^\d+\.\d+\.\d+(?:-beta)?$/.test(version)?version:'unknown';
   return ['TTD QuickFill '+safeVersion,'Local session diagnostics (no profile data or URLs)',...events.map(x=>x.time+' '+x.code)].join('\n');
 }

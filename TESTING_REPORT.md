@@ -1,4 +1,42 @@
-# Phase 6 testing report — 23 December 2026
+# TTD QuickFill 2.0.0-beta | 25 December 2026
+
+Windows, Node 26.15.1. All ten automated suites passed using synthetic records.
+
+| Scope | Suites | Result |
+| --- | --- | --- |
+| Storage, settings and recovery | booking, preferences, security, release | Passed both booking schemas, encrypted round trips, incorrect passwords, modified backups, sender and origin checks |
+| Form integration | recognition, assistance, live-sed, guided | Passed simulated portal checks including three distinct profiles, field reversion and duplicate protection |
+| Preparation and website | categories, experience, release | Passed assignment ordering and simulated walkthrough controls for one, three and six rows |
+
+The six-row assignment function took 9 ms for 10,000 iterations in one Node run. This measures JavaScript assignment only. The release ZIP passed a CRC check and byte comparison for all 51 extension files. The site displays the matching SHA-256 digest.
+
+## Arjitha Seva compatibility update (build 1.9.99.2)
+
+Synthetic checks cover the exact observed route, shared-card section boundaries in either order, two distinct pilgrims (15/15 fields), custom dropdown route checks, forged and cross-category requests, and popup enablement. The live page has not been inspected or verified.
+
+## Arjitha Seva ticket-count correction (build 1.9.99.3)
+
+Read-only browser inspection confirmed Unjal Seva displays one ticket and two pilgrim forms. It also confirmed the readonly gender menu uses Male, Female and Transgender, and Photo ID Proof uses the idType input, initially disabled along with idNumber. No values were entered or booking submitted. Regression tests cover separate ticket and pilgrim counts, two explicit assignments, changed summaries, the category-specific dropdown name and existing SED constraints. After reloading the unpacked extension in Brave, the real portal popup recognized two rows, one Seva ticket, all five general fields and all ten pilgrim fields (15/15 recognized), and displayed the two-profile selection controls. Actual assignment, field entry and validation were not exercised on the live portal; they require user verification.
+
+## Quick Paste and Type Assist readiness correction (build 1.9.99.4)
+
+Regression coverage verifies that a recognized two-row Arjitha Seva report can change field readiness between popup selection, worker rescan and guide staging without losing its assignments. Tests also reject changed row tokens, ticket counts, control types, replaced control references and missing rows; guided staging does not write values. QuickFill retains strict preflight checks. Live reproduction of the reported Quick Paste error was not performed in this turn.
+
+## Automatic QuickFill readiness and guided copy (build 1.9.99.5)
+
+Live read-only Brave inspection showed the Kalyana Kankanam form has one recognized row, 10/10 mapped fields, and an enabled QuickFill button after one profile is selected. The popup still reported a form-change warning. Regression checks cover readiness-only changes in QuickFill preflight and during entry, and guided clipboard fallback and progress. Actual live filling was not performed.
+
+## Live preparation transport correction (build 1.9.99.6)
+
+On the actual Kalyana Kankanam Arjitha Seva details page in Brave, QuickFill reproduced a content-payload rejection despite recognizing 10/10 fields. Passing the validated request as JSON text preserved its nullable metadata across the scripting boundary. After reloading the main unpacked extension, selecting one profile and clicking QuickFill, the confirmation panel opened on the same live page. No live personal values were entered or submitted. Regression tests execute the real injected function and check nullable count metadata, document binding, exact routes, guided and automatic staging. Full live entry remains to be checked by the user.
+
+## Open before public release
+
+Chrome and Edge automation failed during startup. Brave could not reach the loopback preview. The live Brave recognition check above passed; full live field entry and cross-browser verification remain pending. Exercise the installed beta and backup download/restore in clean browser profiles. Verify the layout in Brave, Edge and Chrome, capture only fictional profiles for screenshots and video, then verify user-directed field entry with consent on the supported portal. Stop before booking submission.
+
+## Archived report
+
+## Testing report — 23 December 2026
 Version 1.4.0 preview. Environment: Windows NT 10.0.26300.0, desktop Chrome 159.0.8154.113, Node 24.13.0.
 
 ## Test plan and results

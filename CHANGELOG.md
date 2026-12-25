@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.0.0-beta (build 1.9.99.6)
+
+- Preserve nullable form metadata across the isolated-world script boundary using JSON text. Validate the reconstructed payload, exact route and document before preparing QuickFill or guided assistance.
+- Live Brave check: the Arjitha Seva confirmation panel now opens after selecting a saved profile. No live values were entered.
+
+## 2.0.0-beta (build 1.9.99.5)
+
+- Automatic QuickFill now tolerates readiness-only changes across the same validated row identities and actual controls. Changed mappings, ticket counts and element replacements still stop entry.
+- Clarify Quick Paste requires Ctrl+V, add explicit temporary manual-copy fallback if clipboard access fails, and advance only after matching native input.
+
+## 2.0.0-beta (build 1.9.99.4)
+
+- Quick Paste and Type Assist tolerate field readiness changes on the same recognized form and retain ordered assignments. Changed rows, ticket counts, field mappings and replaced controls still require review. QuickFill keeps its strict preflight.
+
+## 2.0.0-beta (build 1.9.99.3)
+
+- Arjitha Seva: separate Seva ticket quantity from pilgrim count. The observed Unjal Seva form has one ticket and two pilgrim rows. Explicit pilgrim count mismatches, duplicate assignments and changed rows still block filling.
+- Recognize the observed Arjitha Seva idType proof dropdown and distinguish recognized from currently available fields.
+
+## 2.0.0-beta (build 1.9.99.2)
+
+- Added the exact Arjitha Seva pilgrim-details route and two-row general-first form support. Synthetic tests cover recognition, explicit assignments, dropdown checks and cross-category rejection. Live verification remains pending.
+
+## 2.0.0-beta
+
+Protected backup export and restore, sender and origin checks, restricted extension network policy, a multi-ticket demo and a support guide.
+
+## 1.9.0 - unreleased
+- Add explicit ordered multi-select, per-row assignments, up/down reordering and a distinct-profile completeness gate for Special Entry Darshan. Reset assignments when recognized form metadata or saved profiles change.
+- Add an optional, resumable setup guide, English/Telugu/Hindi core popup labels and instructions, light/dark/system themes, larger text, compact layout, and keyboard focus improvements. Advanced diagnostics, validation messages, practice and live-page guidance remain in English.
+- Add masked current versus incoming record counts and an explicit option to download a current unencrypted backup before restoring. No new permissions, live booking routes or identity transmission.
+
 ## 1.8.0 - unreleased
 - Add separate local preparation plans for Srivani, Srivari Seva and Group Seva, with a reusable applicant, group members, optional category-specific contact/address and document/photo readiness checklist.
 - Preserve existing shared profiles and legacy backups. Category plans are included in validated backups; deleting or editing referenced pilgrims updates or clears readiness as appropriate.

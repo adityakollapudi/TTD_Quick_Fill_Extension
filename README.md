@@ -1,5 +1,9 @@
 # TTD QuickFill
 
+**2.0.0 beta** | [Release notes](CHANGELOG.md)
+
+For three tickets, assign three different saved pilgrims in row order. Review each person before continuing. In Settings, export a password-protected backup before updating. Saved browser records remain unencrypted.
+
 A lightweight Chrome extension designed to simplify passenger information entry during Tirumala Tirupati Devasthanams (TTD) online bookings.
 
 TTD QuickFill allows users to prepare pilgrim information in advance, manage passenger profiles, and assist with repetitive form entry while keeping the booking process under their control.
@@ -57,9 +61,9 @@ Open `chrome://extensions/`, enable Developer mode, click **Load unpacked**, and
 
 No dependency installation or build process is required to load the extension.
 
-## Special Entry Darshan (v1.4.11)
+## Supported live booking forms
 
-Version 1.4.11 supports user-triggered data entry on the official Special Entry Darshan pilgrim-details page. Select the saved pilgrim for each recognized row, then click QuickFill. On the TTD page, select the matching Gender and Photo ID Proof manually if required, then click **Fill selected details**. Existing conflicting identity values pause the whole pilgrim row; choose the matching profile or correct the form before retrying. Review all fields and validation messages before continuing manually. Other booking categories are read-only; Quick Paste and Type Assist are available in the built-in synthetic practice workspace only. The maintainer reported successful live use; automated regression tests also passed.
+The beta supports user-triggered data entry on the official Special Entry Darshan and Arjitha Seva pilgrim-details routes. Arjitha Seva compatibility has been tested using synthetic forms and awaits live verification. Select the saved pilgrim for each recognized row, then click QuickFill. On the TTD page, select the matching Gender and Photo ID Proof manually if required, then click **Fill selected details**. Existing conflicting identity values pause the whole pilgrim row; choose the matching profile or correct the form before retrying. Review all fields and validation messages before continuing manually. Other booking categories remain read-only. Quick Paste and Type Assist are also available on supported details forms.
 
 ## How to Use
 
@@ -118,7 +122,7 @@ Open TTD QuickFill while viewing the booking form.
 
 **QuickFill**
 
-On Special Entry Darshan, assign a saved profile to each form row. Click QuickFill, select matching Gender and Photo ID Proof manually if needed, then click Fill selected details on the page. Review all populated information before proceeding.
+On Special Entry Darshan or Arjitha Seva, assign a saved profile to each form row. Click QuickFill, select matching Gender and Photo ID Proof manually if needed, then click Fill selected details on the page. Review all populated information before proceeding.
 
 **Quick Paste**
 
